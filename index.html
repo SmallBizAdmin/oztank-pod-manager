@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Oz Tank - Service POD Manager v11.62</title>
+    <title>Oz Tank - Service POD Manager v11.63</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -27,72 +27,101 @@
             padding: 16px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             position: sticky;
-            top: 0;
+            top: var(--strip-h, 0px);
             z-index: 100;
         }
         
-        /* Offline indicator */
-        .offline-bar {
+        /* Connection strip: on screen from sign-in onward. One thin line when
+           all is well, taller with one button when it is not. Its height is
+           published as --strip-h so the page and its sticky headers sit below it. */
+        :root { --strip-h: 0px; }
+
+        .conn-strip {
             display: none;
-            background: #f59e0b;
-            color: #78350f;
-            /* Extra top padding clears the iOS status bar / notch in standalone
-               mode — taps in that strip are swallowed by the OS, so the text and
-               View button must sit below it to be reachable. */
-            padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
-            text-align: center;
-            font-weight: 500;
-            font-size: 14px;
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
-            z-index: 200;
-        }
-
-        .offline-bar.visible {
-            display: flex;
+            z-index: 300;
+            /* Extra top padding clears the iOS status bar / notch in standalone
+               mode — taps in that strip are swallowed by the OS, so the text and
+               the button must sit below it to be reachable. */
+            padding: calc(3px + env(safe-area-inset-top, 0px)) 12px 3px;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            flex-wrap: wrap;
+            text-align: center;
+            font-weight: 600;
+            font-size: 12px;
+            line-height: 1.3;
+            cursor: pointer;
+            background: #15803d;
+            color: white;
         }
 
-        /* Explicit tap target — relying on the whole bar being tappable isn't
-           obvious to workers, and the bar's top edge is unreachable on iOS. */
-        .offline-bar-view-btn {
-            background: rgba(255,255,255,0.95);
-            color: #b91c1c;
+        body.app-started .conn-strip {
+            display: flex;
+        }
+
+        body.app-started {
+            padding-top: var(--strip-h, 0px);
+        }
+
+        /* Not green: icon, message and button side by side, so a long message
+           wraps beside the button instead of pushing it onto a line of its own */
+        .conn-strip[data-tone="amber"],
+        .conn-strip[data-tone="red"],
+        .conn-strip[data-tone="blue"] {
+            padding: calc(7px + env(safe-area-inset-top, 0px)) 10px 7px;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        #connStripText {
+            min-width: 0;
+        }
+
+        .conn-strip[data-tone="amber"] { background: #f59e0b; color: #451a03; }
+        .conn-strip[data-tone="red"] { background: #dc2626; color: white; }
+        .conn-strip[data-tone="blue"] { background: #2563eb; color: white; }
+
+        .conn-strip-btn {
+            background: rgba(255,255,255,0.97);
+            color: #111827;
             border: none;
             border-radius: 6px;
-            padding: 5px 12px;
-            font-size: 13px;
+            padding: 9px 14px;
+            font-size: 14px;
             font-weight: 700;
             cursor: pointer;
             flex-shrink: 0;
+            white-space: nowrap;
         }
 
-        body.has-offline-bar {
-            padding-top: calc(40px + env(safe-area-inset-top, 0px));
+        /* Shown above run tiles and runsheets when what is on screen did not
+           just come from the database */
+        .data-notice {
+            list-style: none;
+            background: #fffbeb;
+            border: 1px solid #f59e0b;
+            border-left: 4px solid #f59e0b;
+            color: #78350f;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            line-height: 1.4;
+            text-align: left;
         }
-        
-        .offline-bar.syncing {
-            background: #3b82f6;
-            color: white;
+
+        .data-notice strong {
+            display: block;
         }
-        
-        .offline-bar.failed {
-            background: #dc2626;
-            color: white;
+
+        @media print {
+            .conn-strip { display: none !important; }
+            body.app-started { padding-top: 0; }
         }
-        
-        .offline-queue-badge {
-            background: rgba(0,0,0,0.2);
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 12px;
-        }
-        
         /* Floating Action Button */
         .fab-container {
             position: fixed;
@@ -624,7 +653,7 @@
         /* Sticky admin list view header — date selector + period toggle + view tabs stay pinned to top while scrolling. Only active when the list view is shown (body class toggled by view switchers). The page header above is itself sticky at top:0 with z-index 100, so this stack must offset below it. */
         body.admin-list-active #adminDashboardView .admin-list-sticky-header {
             position: sticky;
-            top: 70px;
+            top: calc(70px + var(--strip-h, 0px));
             z-index: 20;
             background: #f5f5f5;
             box-shadow: 0 2px 4px rgba(0,0,0,0.06);
@@ -883,7 +912,7 @@
 
         .toast {
             position: fixed;
-            top: 80px;
+            top: calc(80px + var(--strip-h, 0px));
             left: 50%;
             transform: translateX(-50%);
             background: #16a34a;
@@ -2277,18 +2306,16 @@
         </div>
     </div>
     
-    <!-- Offline Status Bar -->
-    <div id="offlineBar" class="offline-bar" onclick="showSyncIssuesModal()" style="cursor: pointer;">
-        <span id="offlineIcon">📴</span>
-        <span id="offlineText">Offline - changes will sync when connected</span>
-        <span id="offlineQueueBadge" class="offline-queue-badge" style="display: none;">0 pending</span>
-        <button type="button" id="offlineViewBtn" class="offline-bar-view-btn" style="display: none;"
-                onclick="event.stopPropagation(); showSyncIssuesModal();">View &amp; Retry</button>
+    <!-- Connection strip: always visible once signed in (see updateOfflineUI) -->
+    <div id="connStrip" class="conn-strip" data-tone="green" onclick="showSyncIssuesModal()">
+        <span id="connStripIcon">✓</span>
+        <span id="connStripText">Connected</span>
+        <button type="button" id="connStripBtn" class="conn-strip-btn" style="display: none;"
+                onclick="event.stopPropagation(); connStripAction();"></button>
     </div>
-    
     <!-- Home View -->
     <div id="homeView" class="view active">
-        <div class="header" style="text-align: center; position: relative;">
+        <div class="header" style="text-align: center; position: relative; top: 0;">
             <div id="userInfoDisplay" class="user-info-display" style="position: absolute; top: 8px; right: 12px;"></div>
             <img src="https://www.oztank.com.au/wp-content/uploads/2017/09/australia-soaking-tanks.png" alt="Oz Tank" class="header-logo" style="height: 60px; margin-bottom: 8px;">
             <p class="subtitle" style="font-size: 18px; font-weight: 600; margin-top: 4px;">Service POD Manager</p>
@@ -3732,20 +3759,51 @@
                 supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                 console.log('Supabase initialized');
 
-                // Exchange Google token for a Supabase session so RLS policies pass
-                // First check if Supabase already has a valid session (returning visitor)
-                const { data: sessionData } = await supabase.auth.getSession();
-                if (sessionData?.session) {
+                // Exchange Google token for a Supabase session so RLS policies pass.
+                // First check if Supabase already has a valid session (returning visitor).
+                //
+                // With no signal this check cannot refresh an expired session and
+                // answers "no session" with a network error. That is not the same
+                // as being signed out: the sign-in is still stored on this phone.
+                // Until v11.63 that case fell through to the Google-token exchange,
+                // which failed for the same reason and signed the worker out, with
+                // no way back in until they had signal. A network failure now
+                // starts the app from this phone's saved copy; the session is
+                // picked up when the connection returns (see retryConnection).
+                let session = null;
+                let sessionError = null;
+                try {
+                    const res = await withTimeout(supabase.auth.getSession(), CONNECTION_CHECK_MS, 'Session check');
+                    session = res && res.data ? res.data.session : null;
+                    sessionError = (res && res.error) || null;
+                } catch (e) {
+                    sessionError = e;
+                }
+                if (session) {
                     console.log('Existing Supabase session restored');
+                    initializeApp();
+                } else if (sessionError && isNetworkTrouble(sessionError)) {
+                    console.warn('No connection at start-up — starting from the copy saved on this phone');
+                    connState.noSession = true;
                     initializeApp();
                 } else if (currentUser?.token) {
                     // Sign into Supabase using the Google ID token
                     console.log('Signing into Supabase with Google token...');
-                    const { error: signInError } = await supabase.auth.signInWithIdToken({
-                        provider: 'google',
-                        token: currentUser.token
-                    });
-                    if (signInError) {
+                    let signInError = null;
+                    try {
+                        const res = await withTimeout(supabase.auth.signInWithIdToken({
+                            provider: 'google',
+                            token: currentUser.token
+                        }), WRITE_TIMEOUT_MS, 'Sign-in');
+                        signInError = (res && res.error) || null;
+                    } catch (e) {
+                        signInError = e;
+                    }
+                    if (signInError && isNetworkTrouble(signInError)) {
+                        console.warn('Sign-in could not reach the server — starting from the copy saved on this phone');
+                        connState.noSession = true;
+                        initializeApp();
+                    } else if (signInError) {
                         console.error('Supabase signInWithIdToken failed:', signInError.message);
                         // Token may be expired (>1hr old) — force re-login
                         localStorage.removeItem('oztank_user');
@@ -4003,6 +4061,8 @@
         function releaseWriteAhead(qid) {
             if (!qid) return;
             updateQueueItem(qid, { inflight: null });
+            // Find out now whether the connection has gone, so the strip says so
+            setTimeout(() => checkDbConnection('write failed'), 0);
         }
 
         function removeQueueItem(key) {
@@ -4065,54 +4125,135 @@
             }
         }
         
-        // Update offline indicator
-        function updateOfflineUI() {
-            const bar = document.getElementById('offlineBar');
-            const icon = document.getElementById('offlineIcon');
-            const text = document.getElementById('offlineText');
-            const badge = document.getElementById('offlineQueueBadge');
-            const viewBtn = document.getElementById('offlineViewBtn');
-            const queue = pendingQueueItems();
-            const failed = getFailedSyncItems();
+        // ── Connection strip ────────────────────────────────────────
+        // One always-visible line that answers the only questions a worker
+        // has: am I connected, is my work safe, and what do I press. Every
+        // older bar (offline, syncing, failed, connection lost, sign-in
+        // expired) now reports through here, so there is one place to look
+        // and one button.
+        const connState = {
+            reachable: null,   // did the last database read get an answer? null = none tried yet
+            stuck: false,      // a write or a connection check got no answer at all
+            reauth: false,     // the database sign-in has expired
+            noSession: false,  // started with no signal: no database session yet
+            busy: null         // 'Loading…' / 'Checking…' while a load or a retry runs
+        };
 
-            // Explicit button only in the failed state — that's the one needing action
-            if (viewBtn) viewBtn.style.display = failed.length > 0 ? 'inline-block' : 'none';
+        function noteDbOk() {
+            const changed = connState.reachable !== true || connState.stuck;
+            connState.reachable = true;
+            connState.stuck = false;
+            if (changed) updateOfflineUI();
+        }
 
-            if (failed.length > 0) {
-                // Highest-priority state: something exhausted its retries and did NOT sync.
-                // The worker must know, because nothing will retry it automatically.
-                bar.classList.add('visible', 'failed');
-                bar.classList.remove('syncing');
-                document.body.classList.add('has-offline-bar');
-                icon.textContent = '⚠️';
-                text.textContent = `${failed.length} item${failed.length > 1 ? 's' : ''} couldn\u2019t sync`;
-                badge.style.display = 'none';
-            } else if (!isOnline) {
-                bar.classList.add('visible');
-                bar.classList.remove('syncing', 'failed');
-                document.body.classList.add('has-offline-bar');
-                icon.textContent = '📴';
-                text.textContent = 'Saved on your phone — will sync when you\u2019re back online. No need to redo.';
-                if (queue.length > 0) {
-                    badge.style.display = 'inline';
-                    badge.textContent = `${queue.length} pending`;
-                } else {
-                    badge.style.display = 'none';
-                }
-            } else if (queue.length > 0) {
-                bar.classList.add('visible', 'syncing');
-                bar.classList.remove('failed');
-                document.body.classList.add('has-offline-bar');
-                icon.textContent = '🔄';
-                text.textContent = 'Syncing your work\u2026';
-                badge.style.display = 'inline';
-                badge.textContent = `${queue.length} pending`;
-            } else {
-                bar.classList.remove('visible', 'syncing', 'failed');
-                document.body.classList.remove('has-offline-bar');
+        function noteDbFail(err) {
+            if (isAuthError(err)) { showReAuthBar(); return; }
+            if (connState.reachable !== false) {
+                connState.reachable = false;
+                updateOfflineUI();
             }
         }
-        
+
+        function setConnBusy(label) {
+            connState.busy = label || null;
+            updateOfflineUI();
+        }
+
+        // What is not live right now (see db.staleSummary), or null
+        function dataStale() {
+            try { return db.staleSummary(); } catch (e) { return null; }
+        }
+
+        // "2:15 pm" for today, "Fri 28 Nov, 6:02 am" for any other day
+        function formatAsAt(ms) {
+            if (!ms || ms <= 1) return 'an earlier date';
+            const tz = 'Australia/Brisbane';
+            const d = new Date(ms);
+            const time = d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tz });
+            const sameDay = d.toLocaleDateString('en-CA', { timeZone: tz }) === new Date().toLocaleDateString('en-CA', { timeZone: tz });
+            if (sameDay) return time;
+            return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz }) + ', ' + time;
+        }
+
+        // The strip's wording, in priority order. Kept as data so it can be tested.
+        function connStripModel() {
+            const queue = pendingQueueItems().length;
+            const failed = getFailedSyncItems().length;
+            const jobs = n => `${n} job${n === 1 ? '' : 's'}`;
+            if (connState.reauth) {
+                return { tone: 'red', icon: '🔒', text: 'Sign-in has expired. Your jobs are safe on this phone.', btn: 'Sign in again', act: 'reauth' };
+            }
+            if (failed > 0) {
+                // Something exhausted its retries: nothing will resend it by itself
+                return { tone: 'red', icon: '⚠️', text: `${jobs(failed)} could not be sent. Still saved on this phone.`, btn: 'View', act: 'view' };
+            }
+            if (connState.busy) {
+                return { tone: 'blue', icon: '⏳', text: connState.busy };
+            }
+            const stale = dataStale();
+            if (!isOnline || connState.reachable === false || connState.stuck) {
+                const saved = queue > 0
+                    ? `${jobs(queue)} saved on this phone. ${queue === 1 ? 'It' : 'They'} will send automatically.`
+                    : 'Keep working: jobs are saved on this phone and sent later.';
+                return { tone: 'amber', icon: '📴', text: `No connection. ${saved}${stale && stale.short ? ' ' + stale.short : ''}`, btn: 'Try again', act: 'retry' };
+            }
+            if (stale) {
+                return { tone: 'amber', icon: '⚠️', text: stale.text, btn: 'Try again', act: 'retry' };
+            }
+            if (queue > 0) {
+                return { tone: 'blue', icon: '🔄', text: `Sending ${jobs(queue)}…` };
+            }
+            let pending = false;
+            try { pending = db.pendingLoads(); } catch (e) { /* db not ready yet */ }
+            if (pending) {
+                // The app is usable; the heavier downloads (PODs with photos) are still arriving
+                return { tone: 'blue', icon: '⏳', text: 'Connected. Still loading job details…' };
+            }
+            return { tone: 'green', icon: '✓', text: 'Connected' };
+        }
+
+        // Redraw the strip. (Name kept from the old offline bar: every queue
+        // and connection change already calls it.)
+        function updateOfflineUI() {
+            const strip = document.getElementById('connStrip');
+            if (!strip) return;
+            const m = connStripModel();
+            strip.dataset.tone = m.tone;
+            strip.dataset.act = m.act || '';
+            document.getElementById('connStripIcon').textContent = m.icon;
+            document.getElementById('connStripText').textContent = m.text;
+            const btn = document.getElementById('connStripBtn');
+            btn.style.display = m.btn ? 'inline-block' : 'none';
+            btn.textContent = m.btn || '';
+            syncStripHeight();
+            // Anything a retry could fix keeps retrying by itself
+            if (m.act === 'retry') scheduleAutoRetry();
+        }
+
+        function syncStripHeight() {
+            const strip = document.getElementById('connStrip');
+            const h = strip && document.body.classList.contains('app-started') ? strip.offsetHeight : 0;
+            document.documentElement.style.setProperty('--strip-h', h + 'px');
+        }
+        window.addEventListener('resize', syncStripHeight);
+
+        // The strip's one button
+        function connStripAction() {
+            const act = document.getElementById('connStrip').dataset.act;
+            if (act === 'view') {
+                showSyncIssuesModal();
+            } else if (act === 'retry') {
+                retryConnection(true);
+            } else if (act === 'reauth') {
+                // Signing in again needs the network. Without it this would only
+                // leave the worker at a sign-in screen they cannot get past.
+                if (!navigator.onLine) {
+                    showToast('No connection. Sign in again when you have signal — your jobs are safe on this phone.', 'error');
+                    return;
+                }
+                forceReLogin();
+            }
+        }
         // Failed-sync store: items that exhausted retries. Kept separate from the queue
         // so they are NOT silently dropped — they surface in the banner until cleared.
         const FAILED_KEY = 'ozTankFailedSync';
@@ -4157,16 +4298,61 @@
             }
         }
 
-        function showReAuthBar() {
-            if (document.getElementById('reAuthBar')) return;
-            const bar = document.createElement('div');
-            bar.id = 'reAuthBar';
-            bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:300;background:#b91c1c;color:white;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600;flex-wrap:wrap;text-align:center;';
-            bar.innerHTML = `<span>🔒 Database sign-in expired — your work is safe on this phone</span>
-                <button onclick="forceReLogin()" style="background:white;color:#b91c1c;border:none;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer;">Sign in again</button>`;
-            document.body.appendChild(bar);
+        // A failure to reach the server, as opposed to the server saying no.
+        function isNetworkTrouble(err) {
+            if (!err) return false;
+            if (isTimeout(err)) return true;
+            if (err.name === 'AuthRetryableFetchError') return true;
+            const msg = String(err.message || err).toLowerCase();
+            return /failed to fetch|load failed|networkerror|network request failed|fetch failed/.test(msg);
         }
 
+        // Is there a database session to work with?
+        //   'ok'      - yes
+        //   'network' - cannot tell: the stored session needs refreshing and the
+        //               server could not be reached. NOT the same as signed out.
+        //   'stuck'   - the client did not answer at all
+        //   'expired' - no: a fresh sign-in is needed
+        // Until v11.63 'network' was read as 'expired'. On a dead route that put
+        // up "sign-in expired", and tapping it signed the worker out for real.
+        async function ensureDbSession() {
+            let res;
+            try {
+                res = await withTimeout(supabase.auth.getSession(), CONNECTION_CHECK_MS, 'Session check');
+            } catch (e) {
+                return isTimeout(e) ? 'stuck' : 'network';
+            }
+            if (res && res.data && res.data.session) {
+                connState.noSession = false;
+                return 'ok';
+            }
+            if (res && res.error && isNetworkTrouble(res.error)) return 'network';
+            // The app started with no signal, so the Google sign-in was never
+            // exchanged. Try that once now.
+            if (connState.noSession && currentUser && currentUser.token) {
+                try {
+                    const r = await withTimeout(supabase.auth.signInWithIdToken({
+                        provider: 'google',
+                        token: currentUser.token
+                    }), WRITE_TIMEOUT_MS, 'Sign-in');
+                    if (r && !r.error) {
+                        connState.noSession = false;
+                        return 'ok';
+                    }
+                    if (r && isNetworkTrouble(r.error)) return 'network';
+                } catch (e) {
+                    return isTimeout(e) ? 'stuck' : 'network';
+                }
+            }
+            return 'expired';
+        }
+
+        // Sign-in expired: shown on the connection strip
+        function showReAuthBar() {
+            if (connState.reauth) return;
+            connState.reauth = true;
+            updateOfflineUI();
+        }
         function forceReLogin() {
             // Clears only the login keys — the offline queue and failed-sync
             // store live under different keys and survive the re-login.
@@ -4193,62 +4379,179 @@
         let _lastConnectionCheck = 0;
         let _connectionCheckRunning = false;
 
-        async function checkDbConnection(reason) {
-            if (!supabase || !isOnline || _connectionCheckRunning) return;
-            if (document.getElementById('reAuthBar')) return;
-            _connectionCheckRunning = true;
-            _lastConnectionCheck = Date.now();
+        // A tiny authenticated read: it has to pass through the client's
+        // session lock and the network, the two places a wedge lives.
+        // Returns 'ok' | 'stuck' (no answer at all) | 'network' | 'auth'.
+        async function probeDb() {
             try {
-                // A tiny authenticated read: it has to pass through the
-                // client's session lock and the network, the two places a
-                // wedge lives.
                 const { error } = await withTimeout(
                     supabase.from('service_days').select('name').limit(1),
                     CONNECTION_CHECK_MS, 'Connection check');
                 if (error) throw error;
-                hideConnectionLostBar();
+                noteDbOk();
+                return 'ok';
             } catch (e) {
-                if (isTimeout(e)) {
-                    console.error('Connection check hung (' + reason + ') — client is not responding');
-                    showConnectionLostBar();
-                } else if (isAuthError(e)) {
-                    showReAuthBar();
-                } else {
-                    // A plain network failure — the offline handling owns that.
-                    console.warn('Connection check failed (' + reason + '):', e && e.message);
-                }
+                if (isAuthError(e)) { showReAuthBar(); return 'auth'; }
+                if (isTimeout(e)) { showConnectionLostBar(); return 'stuck'; }
+                noteDbFail(e);
+                return 'network';
+            }
+        }
+
+        async function checkDbConnection(reason) {
+            if (!supabase || !isOnline || _connectionCheckRunning) return;
+            if (connState.reauth || connState.noSession) return;
+            _connectionCheckRunning = true;
+            _lastConnectionCheck = Date.now();
+            try {
+                const result = await probeDb();
+                if (result === 'stuck') console.error('Connection check hung (' + reason + ') — client is not responding');
+                else if (result === 'network') console.warn('Connection check failed (' + reason + ')');
             } finally {
                 _connectionCheckRunning = false;
             }
         }
 
+        // "Connection lost" (a call got no answer): shown on the connection strip
         function showConnectionLostBar() {
-            if (document.getElementById('connLostBar') || document.getElementById('reAuthBar')) return;
-            const bar = document.createElement('div');
-            bar.id = 'connLostBar';
-            bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:300;background:#b45309;color:white;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600;flex-wrap:wrap;text-align:center;';
-            bar.innerHTML = `<span>⚠️ The app has lost its connection to the database — your saved work is safe on this phone</span>
-                <button onclick="reconnectApp()" style="background:white;color:#b45309;border:none;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer;">Reconnect</button>`;
-            document.body.appendChild(bar);
+            if (connState.stuck) return;
+            connState.stuck = true;
+            updateOfflineUI();
         }
 
         function hideConnectionLostBar() {
-            const bar = document.getElementById('connLostBar');
-            if (bar) bar.remove();
+            if (!connState.stuck) return;
+            connState.stuck = false;
+            updateOfflineUI();
         }
 
+        // Restart the app. Start-up is safe on a bad connection (see db.load),
+        // and the queue and the stored sign-in survive it. The only thing a
+        // restart can lose is a form that was never saved, so say so.
         function reconnectApp() {
-            // A reload keeps the queue and the stored session. The only thing
-            // it can lose is a form that was never saved, so say so.
             const podView = document.getElementById('podView');
             const formOpen = podView && podView.classList.contains('active');
-            if (formOpen && !confirm('A POD form is open. Anything typed in it that has not been saved will be lost. Reconnect now?')) return;
+            if (formOpen && !confirm('A POD form is open. Anything typed in it that has not been saved will be lost. Restart the app now?')) return;
             location.replace(location.pathname + '?v=' + Date.now());
+        }
+
+        // ── Try again ───────────────────────────────────────────────
+        // The one recovery action, and the same thing the app does by itself
+        // in the background: prove the connection, reload whatever did not
+        // load - in place, with no page reload, so nothing on screen is
+        // thrown away - then send anything waiting on this phone.
+        //
+        // Only when the database client itself has stopped answering while
+        // the internet is fine does a tap on Try again restart the app,
+        // which is the one thing that releases a wedged client.
+        const AUTO_RETRY_STEPS_MS = [5000, 10000, 20000, 40000, 60000];
+        let _autoRetryTimer = null;
+        let _autoRetryStep = 0;
+        let _retryRunning = null;
+
+        function needsRetry() {
+            if (connState.reauth) return false;
+            return !isOnline || connState.reachable === false || connState.stuck || !!dataStale();
+        }
+
+        function scheduleAutoRetry() {
+            if (_autoRetryTimer || _retryRunning || !supabase) return;
+            const wait = AUTO_RETRY_STEPS_MS[Math.min(_autoRetryStep, AUTO_RETRY_STEPS_MS.length - 1)];
+            _autoRetryTimer = setTimeout(() => {
+                _autoRetryTimer = null;
+                if (!needsRetry()) { _autoRetryStep = 0; return; }
+                // Not while the app is in the background: phones suspend the
+                // request and it would only time out. Coming back to the
+                // foreground retries at once (see setupConnectionWatchdog).
+                if (document.visibilityState !== 'visible') return;
+                _autoRetryStep++;
+                retryConnection(false);
+            }, wait);
+        }
+
+        // One pass. Returns { ok, stuck }.
+        async function attemptReconnect() {
+            let stuck = false;
+            // Started with no signal: get the database session first. Reading
+            // without one can come back empty rather than as an error.
+            if (connState.noSession) {
+                const s = await ensureDbSession();
+                if (s === 'expired') { showReAuthBar(); return { ok: false, stuck: false }; }
+                if (s !== 'ok') {
+                    noteDbFail(new Error('Failed to fetch'));
+                    return { ok: false, stuck: s === 'stuck' };
+                }
+            }
+            if (dataStale()) {
+                await db.reloadStale();
+                refreshViewsAfterData();
+            }
+            // Prove the connection when the loads did not (or there were none to run)
+            if (connState.reachable !== true || connState.stuck) {
+                stuck = (await probeDb()) === 'stuck';
+            }
+            return { ok: connState.reachable === true && !connState.stuck && !connState.reauth, stuck };
+        }
+
+        function retryConnection(manual) {
+            if (_retryRunning) return _retryRunning;
+            if (!supabase || connState.reauth) return Promise.resolve(false);
+            clearTimeout(_autoRetryTimer);
+            _autoRetryTimer = null;
+            _retryRunning = (async () => {
+                if (manual) setConnBusy('Checking the connection…');
+                let result = { ok: false, stuck: false };
+                try {
+                    result = await attemptReconnect();
+                } catch (e) {
+                    console.warn('Retry failed:', e);
+                }
+                _retryRunning = null;
+                if (result.ok) {
+                    isOnline = true;   // proved, whatever the browser's own flag says
+                    if (!dataStale()) _autoRetryStep = 0;
+                }
+                if (manual) setConnBusy(null); else updateOfflineUI();
+                if (result.ok) {
+                    if (manual) showToast('✅ Connected', 'success');
+                    processOfflineQueue();   // send anything waiting on this phone
+                    const home = document.getElementById('homeView');
+                    if (home && home.classList.contains('active')) loadWorkerCalendarEvents();
+                } else if (manual && !connState.reauth) {
+                    // No answer from the database client. If the internet itself
+                    // is fine the client is wedged, and only a restart releases it.
+                    const internetOk = result.stuck && await fetchDeployFingerprint();
+                    if (internetOk) reconnectApp();
+                    else showToast('Still no connection. Your jobs are safe on this phone and will send automatically.', 'error');
+                }
+                return result.ok;
+            })();
+            return _retryRunning;
+        }
+
+        // Redraw whatever is on screen after data arrives or stops being live
+        function refreshViewsAfterData() {
+            try {
+                const active = id => { const el = document.getElementById(id); return !!el && el.classList.contains('active'); };
+                if (active('homeView')) {
+                    renderRunDays();
+                } else if (active('customerListView')) {
+                    renderCustomerList();
+                } else if (active('adminDashboardView')) {
+                    renderAdminCalendar();
+                    const list = document.getElementById('adminListContainer');
+                    if (list && list.style.display !== 'none') renderAdminChronologicalList();
+                }
+            } catch (e) {
+                console.warn('Redraw after data load failed:', e);
+            }
         }
 
         function setupConnectionWatchdog() {
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState !== 'visible') return;
+                // Something is not live: do not wait for the timer
+                if (needsRetry()) { retryConnection(false); return; }
                 if (Date.now() - _lastConnectionCheck < CONNECTION_RECHECK_MIN_MS) return;
                 checkDbConnection('resume');
             });
@@ -4258,7 +4561,6 @@
                 checkDbConnection('idle');
             }, 60 * 1000);
         }
-
         // ── Sync Issues screen (tap the offline/failed banner) ──────
         function describeSyncItem(item) {
             const d = item.data || {};
@@ -4288,6 +4590,28 @@
                 </div>`;
         }
 
+        // "Data on this phone" lines for the Sync Status screen, so a worker can
+        // read out to the office exactly what their phone is showing.
+        function phoneDataStatusHtml() {
+            const line = (label, st) => {
+                let value = 'not loaded yet', colour = '#6b7280';
+                if (st && st.loading && !st.tried) { value = 'loading…'; }
+                else if (st && st.status === 'fresh') { value = 'live'; colour = '#15803d'; }
+                else if (st && st.status === 'copy') { value = 'saved copy, ' + formatAsAt(st.at); colour = '#b45309'; }
+                else if (st && st.status === 'none') { value = 'could not load'; colour = '#b91c1c'; }
+                return `<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 3px 0;"><span style="color: #374151;">${label}</span><span style="font-weight: 600; color: ${colour};">${value}</span></div>`;
+            };
+            const s = db.dataState;
+            const ticks = (s.progressPods || s.roundData) ? db.ticksInfo() : null;
+            return `
+                <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #e5e7eb;">
+                    <div style="font-weight: 700; color: #374151; font-size: 13px; margin-bottom: 4px;">Data on this phone</div>
+                    ${line('Run lists', s.customers)}
+                    ${line('Ticks', ticks)}
+                    ${line('Job details (PODs)', s.progressPods)}
+                    ${_copyWriteFailed.size ? '<div style="font-size: 12px; color: #b91c1c; margin-top: 6px;">⚠️ This phone could not store its saved copy of the run lists. The app still works while connected. Please tell the office.</div>' : ''}
+                </div>`;
+        }
         function showSyncIssuesModal() {
             const failed = getFailedSyncItems();
             const queue = pendingQueueItems();
@@ -4315,7 +4639,8 @@
                         ${queue.length ? `
                             <div style="font-weight: 700; color: #374151; font-size: 14px; margin-bottom: 8px;">⏳ Waiting to sync (${queue.length})</div>
                             ${queue.map(item => syncItemRowHtml(item, false)).join('')}` : ''}
-                        ${!failed.length && !queue.length ? '<div style="text-align: center; color: #16a34a; padding: 20px 0; font-weight: 600;">✅ Everything is synced</div>' : ''}
+                        ${!failed.length && !queue.length ? '<div style="text-align: center; color: #16a34a; padding: 20px 0; font-weight: 600;">✅ Nothing waiting to send</div>' : ''}
+                        ${phoneDataStatusHtml()}
                     </div>
                 </div>`;
             document.body.appendChild(modal);
@@ -4550,28 +4875,116 @@
             return true;
         }
         
-        // Cache data for offline use
-        function cacheForOffline(key, data) {
-            try {
-                const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
-                cache[key] = { data, cachedAt: new Date().toISOString() };
-                localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-                console.log('💾 Cached for offline:', key);
-            } catch (e) {
-                console.error('Failed to cache:', e);
-            }
+        // ── Saved copy on this phone ────────────────────────────────
+        // A read-only copy of the run lists and ticks, used only when the
+        // database cannot be reached. Rules:
+        //  - Written after every successful load, one dataset per record, so
+        //    one large write can never block the others.
+        //  - Kept in IndexedDB, not localStorage. The old copy was a single
+        //    localStorage entry of about 2.8 MB sharing the phone's ~5 MB
+        //    limit with the offline queue. Once it no longer fitted, every
+        //    write failed without a word and the phone kept whatever it had
+        //    stored weeks before.
+        //  - It never replaces data that loaded from the database, and
+        //    anything shown from it is labelled with its date (db._loadSet).
+        //  - It holds no photos, signatures or invoice ticks.
+        // The offline queue is not part of this and stays in localStorage.
+        const COPY_DB_NAME = 'ozTankPhoneCopy';
+        const COPY_STORE = 'sets';
+        const COPY_IO_TIMEOUT_MS = 4000;
+        let _copyDbPromise = null;
+        const _copyWriteFailed = new Set();
+
+        function openCopyDb() {
+            if (_copyDbPromise) return _copyDbPromise;
+            const opening = new Promise(resolve => {
+                try {
+                    if (!window.indexedDB) { resolve(null); return; }
+                    const req = indexedDB.open(COPY_DB_NAME, 1);
+                    req.onupgradeneeded = () => { req.result.createObjectStore(COPY_STORE); };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                    req.onblocked = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+            // Some phones never answer an IndexedDB open. Do not let that hold up a load.
+            _copyDbPromise = withTimeout(opening, COPY_IO_TIMEOUT_MS, 'Saved copy').catch(() => null);
+            return _copyDbPromise;
         }
-        
-        // Get cached data
-        function getOfflineCache(key) {
+
+        // Store one dataset. `atMs` is when it last matched the database
+        // (default: now). Returns true when it is safely stored; never throws.
+        async function writePhoneCopy(key, data, atMs) {
+            let ok = false;
+            try {
+                const idb = await openCopyDb();
+                if (idb) {
+                    ok = await withTimeout(new Promise(resolve => {
+                        try {
+                            const tx = idb.transaction(COPY_STORE, 'readwrite');
+                            tx.objectStore(COPY_STORE).put({ at: new Date(atMs || Date.now()).toISOString(), data }, key);
+                            tx.oncomplete = () => resolve(true);
+                            tx.onerror = () => resolve(false);
+                            tx.onabort = () => resolve(false);
+                        } catch (e) {
+                            resolve(false);
+                        }
+                    }), COPY_IO_TIMEOUT_MS * 2, 'Saved copy write');
+                }
+            } catch (e) {
+                ok = false;
+            }
+            if (ok) {
+                _copyWriteFailed.delete(key);
+                // The new copy is in place: remove the old one-entry copy, which
+                // also hands its space in localStorage back to the offline queue.
+                if (key === 'customers') { try { localStorage.removeItem(CACHE_KEY); } catch (e) { /* ignore */ } }
+            } else {
+                // Never silent: an unwritten copy is how a phone ends up showing weeks-old lists
+                console.error('Could not store the saved copy of ' + key + ' on this phone');
+                if (!_copyWriteFailed.size) {
+                    showToast('⚠️ This phone could not store its saved copy of the run lists. The app still works while connected. Please tell the office.', 'error');
+                }
+                _copyWriteFailed.add(key);
+            }
+            return ok;
+        }
+
+        // Returns { at, data } or null; never throws.
+        async function readPhoneCopy(key) {
+            try {
+                const idb = await openCopyDb();
+                if (idb) {
+                    const rec = await withTimeout(new Promise(resolve => {
+                        try {
+                            const req = idb.transaction(COPY_STORE, 'readonly').objectStore(COPY_STORE).get(key);
+                            req.onsuccess = () => resolve(req.result || null);
+                            req.onerror = () => resolve(null);
+                        } catch (e) {
+                            resolve(null);
+                        }
+                    }), COPY_IO_TIMEOUT_MS, 'Saved copy read');
+                    if (rec && rec.data != null) return rec;
+                }
+            } catch (e) {
+                // fall through to the old copy
+            }
+            return legacyPhoneCopy(key);
+        }
+
+        // The copy written before v11.63 (one localStorage entry). Read only as
+        // a fallback for a phone that updates while out of range.
+        function legacyPhoneCopy(key) {
             try {
                 const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
-                return cache[key]?.data || null;
+                const rec = cache[key];
+                return rec && rec.data ? { at: rec.cachedAt || null, data: rec.data } : null;
             } catch (e) {
                 return null;
             }
         }
-        
         // Drain the queue. Runs on load, on the 'online' event, every 45s
         // while something is pending, and after a failed-item retry. Items
         // still inside a live write's window are left to that write.
@@ -4588,23 +5001,25 @@
                 // write would fail. Prompt a re-login and leave the queue
                 // untouched. A session check that never answers is the wedged
                 // client, which is a different prompt.
-                let hasSession;
-                try {
-                    hasSession = await withTimeout(hasSupabaseSession(), CONNECTION_CHECK_MS, 'Session check');
-                } catch (e) {
-                    if (isTimeout(e)) {
-                        console.warn('processOfflineQueue: session check hung — client is not responding');
-                        showConnectionLostBar();
-                        return;
-                    }
-                    hasSession = false;
+                const sessionState = await ensureDbSession();
+                if (sessionState === 'stuck') {
+                    console.warn('processOfflineQueue: session check hung — client is not responding');
+                    showConnectionLostBar();
+                    return;
                 }
-                if (!hasSession) {
+                if (sessionState === 'network') {
+                    // The session could not be checked because the server could
+                    // not be reached. That is a connection problem, not a
+                    // sign-in one: leave the queue alone and try again later.
+                    console.warn('processOfflineQueue: no connection to check the session — will retry');
+                    noteDbFail(new Error('Failed to fetch'));
+                    return;
+                }
+                if (sessionState !== 'ok') {
                     console.warn('processOfflineQueue: no Supabase session — prompting re-auth');
                     showReAuthBar();
                     return;
                 }
-
                 console.log(`🔄 Processing ${snapshot.length} queued items...`);
                 updateOfflineUI();
 
@@ -4635,6 +5050,15 @@
                             showReAuthBar();
                             break;
                         }
+                        if (isNetworkTrouble(e)) {
+                            // No connection: the same reasoning. Nothing is counted
+                            // against the item; it stays queued and goes by itself
+                            // when the connection is back. (Until v11.63 three tries
+                            // on a dead connection, about two minutes, moved it to
+                            // the failed list, where it waited for a manual retry.)
+                            noteDbFail(e);
+                            break;
+                        }
                         failed++;
                         const retryCount = (item.retryCount || 0) + 1;
                         const lastError = (e && e.message) ? e.message : String(e);
@@ -4656,6 +5080,7 @@
                     // Reload data to reflect synced changes
                     if (db && db.load) {
                         await db.load();
+                        refreshViewsAfterData();
                     }
                 }
                 if (failed > 0) {
@@ -4766,16 +5191,19 @@
             console.log('🌐 Back online');
             isOnline = true;
             updateOfflineUI();
-            // Wait a moment for connection to stabilize, then sync
-            setTimeout(() => processOfflineQueue(), 1000);
+            // Wait a moment for connection to stabilize, then reload anything
+            // that did not load and send whatever is waiting
+            setTimeout(() => {
+                if (needsRetry()) retryConnection(false);
+                else processOfflineQueue();
+            }, 1000);
         });
-        
+
         window.addEventListener('offline', () => {
             console.log('📴 Gone offline');
             isOnline = false;
             updateOfflineUI();
         });
-        
         // Periodic drain while the app is open. The 'online' event is unreliable on
         // mobile (it can fire on a dead route, or not fire when a degraded connection
         // recovers). processOfflineQueue self-guards on !isOnline, missing supabase, and
@@ -5428,6 +5856,93 @@
         
         // Note: Supabase initialization moved to startApp() function after authentication
 
+        // Map snake_case from DB to camelCase for JS
+        function customerFromRow(c) {
+            return {
+                id: c.id,
+                name: c.name,
+                runDay: c.run_day,
+                createdAt: c.created_at || null,
+                runDaySince: c.run_day_since || null, // set when the run day is changed (column may not exist yet)
+                address: c.address,
+                phone: c.phone,
+                serviceType: c.service_type,
+                carbsolve: c.carbsolve,
+                waste: c.waste,
+                code: c.code,
+                notes: c.notes,
+                specialInstructions: c.special_instructions,
+                businessGroup: c.business_group,
+                invoiceType: c.invoice_type,
+                invoiceUnderId: c.invoice_under_id,
+                predecessorId: c.predecessor_id,
+                order: c.order,
+                serviceMonths: c.service_months, // Array of months [1,3,5,7,9,11] for bi-monthly, null for monthly
+                tankCount: c.tank_count || 1,
+                tankLabels: c.tank_labels || null,
+                tankOwnership: c.tank_ownership || 'rental',
+                emailManually: c.email_manually === true,
+                noDeliveryFee: c.no_delivery_fee === true,
+                doNotEmail: c.do_not_email === true,
+                chemSeparateInvoice: c.chem_separate_invoice === true,
+                monthlyRental: c.monthly_rental === true
+            };
+        }
+
+        function podFromRow(p) {
+            return {
+                id: p.id,
+                customerId: p.customer_id,
+                customerName: p.customer_name,
+                customerAddress: p.customer_address,
+                runDay: p.run_day,
+                date: p.date,
+                timestamp: p.timestamp,
+                serviceType: p.service_type,
+                carbsolve: p.carbsolve,
+                tankServiced: p.tank_serviced,
+                serviceNotes: p.service_notes,
+                products: p.products,
+                notes: p.notes,
+                photo: p.photo,
+                signature: p.signature,
+                signatureName: p.signature_name,
+                isRentalOnly: p.is_rental_only || false,
+                isQuickComplete: p.is_quick_complete || false,
+                isAdHoc: p.is_ad_hoc || false,
+                sourceRunDay: p.source_run_day,
+                calendarEventId: p.calendar_event_id || null,
+                archived: p.archived,
+                tankLabel: p.tank_label || null,
+                tankServices: p.tank_services || null,
+                completedBy: p.completed_by || null,
+                completedAt: p.completed_at || null,
+                invoiceNotes: p.invoice_notes || null,
+                linkExcluded: p.link_excluded || false,
+                orderNumber: p.order_number || null
+            };
+        }
+
+        // The few fields a tick needs. Never a photo or a signature, so a POD
+        // in this form is for showing "done" only and is never opened or saved.
+        function lightPod(p) {
+            return {
+                id: p.id,
+                customerId: p.customerId,
+                runDay: p.runDay,
+                sourceRunDay: p.sourceRunDay,
+                date: p.date,
+                timestamp: p.timestamp,
+                isAdHoc: p.isAdHoc || false,
+                archived: p.archived
+            };
+        }
+
+        // How long a load waits for an answer before falling back. Retries
+        // wait twice as long, so a slow connection still gets there.
+        const LOAD_TIMEOUT_MS = 15000;
+        const POD_LOAD_TIMEOUT_MS = 60000;   // PODs come down with their photos
+        const LOAD_GRACE_MS = 6000;          // start-up waits this long for the heavy loads, then shows the app
         // Database (now using Supabase)
         const db = {
             customers: [],
@@ -5449,221 +5964,324 @@
             tankMovements: [],
             monthlySkips: {}, // Tracks customers skipped for specific run dates (key: "customerId-YYYY-MM-DD")
             
-            async load() {
-                try {
-                    // Check if offline - try to load from cache first
-                    if (!isOnline) {
-                        console.log('📴 Offline - loading from cache');
-                        return await this.loadFromCache();
-                    }
-                    
-                    showToast('Loading data...', 'success');
-                    
-                    // Load customers (paginate to get all - Supabase has 1000 row default limit)
-                    let allCustomers = [];
-                    let page = 0;
-                    const pageSize = 1000;
-                    let hasMore = true;
-                    
-                    while (hasMore) {
-                        const { data: batch, error: custError } = await supabase
-                            .from('customers')
-                            .select('*')
-                            .order('order', { ascending: true })
-                            .range(page * pageSize, (page + 1) * pageSize - 1);
-                        if (custError) throw custError;
-                        
-                        if (batch && batch.length > 0) {
-                            allCustomers = allCustomers.concat(batch);
-                            page++;
-                            hasMore = batch.length === pageSize;
-                        } else {
-                            hasMore = false;
-                        }
-                    }
-                    
-                    // Map snake_case from DB to camelCase for JS
-                    this.customers = allCustomers.map(c => ({
-                        id: c.id,
-                        name: c.name,
-                        runDay: c.run_day,
-                        createdAt: c.created_at || null,
-                        runDaySince: c.run_day_since || null, // set when the run day is changed (column may not exist yet)
-                        address: c.address,
-                        phone: c.phone,
-                        serviceType: c.service_type,
-                        carbsolve: c.carbsolve,
-                        waste: c.waste,
-                        code: c.code,
-                        notes: c.notes,
-                        specialInstructions: c.special_instructions,
-                        businessGroup: c.business_group,
-                        invoiceType: c.invoice_type,
-                        invoiceUnderId: c.invoice_under_id,
-                        predecessorId: c.predecessor_id,
-                        order: c.order,
-                        serviceMonths: c.service_months, // Array of months [1,3,5,7,9,11] for bi-monthly, null for monthly
-                        tankCount: c.tank_count || 1,
-                        tankLabels: c.tank_labels || null,
-                        tankOwnership: c.tank_ownership || 'rental',
-                        emailManually: c.email_manually === true,
-                        noDeliveryFee: c.no_delivery_fee === true,
-                        doNotEmail: c.do_not_email === true,
-                        chemSeparateInvoice: c.chem_separate_invoice === true,
-                        monthlyRental: c.monthly_rental === true
-                    }));
+            // How each dataset stands: { status, at, error }
+            //   'fresh' - loaded from the database (at = when)
+            //   'copy'  - not live: either what loaded earlier and is still in
+            //             memory, or this phone's saved copy (at = when it was live)
+            //   'none'  - could not be loaded and there is nothing to show
+            // Screens read this so that data which is behind says so, and never
+            // looks like work has gone missing.
+            // While a dataset's first load is still in flight it is "pending", not failed.
+            dataState: {},
+            _setSeq: {},
+            _forceTry: false,   // set by reloadStale: try even if the browser says offline, and wait longer
+            _loadRun: null,
+            _podsScope: 'month',
 
-                    // Load service days
-                    const serviceDays = await fetchAllRows('service_days', '*', 'name');
-                    this.serviceDays = serviceDays || [];
-                    
-                    // Sort service days naturally (Day 1, Day 2, ..., Day 10, Day 11, etc.)
-                    this.serviceDays.sort((a, b) => {
-                        const aName = a.name || '';
-                        const bName = b.name || '';
-                        // Extract the numeric part for natural sorting
-                        const aMatch = aName.match(/^(Day\s*)(\d+\.?\d*)/i);
-                        const bMatch = bName.match(/^(Day\s*)(\d+\.?\d*)/i);
-                        if (aMatch && bMatch) {
-                            return parseFloat(aMatch[2]) - parseFloat(bMatch[2]);
+            // Every dataset loads through here, on its own. A failure touches
+            // only that dataset and never swaps good data for older data:
+            //   loaded now               -> 'fresh'
+            //   failed, loaded before    -> memory is left exactly as it is, marked 'copy'
+            //   failed, nothing in memory-> this phone's saved copy if there is one
+            //                               ('copy', with its date), otherwise 'none'
+            // Until v11.63 one failure anywhere in a 15-step load replaced the
+            // customers that had just loaded with the phone's saved copy, however old.
+            // Returns true (fresh), false (failed) or 'superseded' (a newer load of
+            // the same dataset started; this one changed nothing).
+            async _loadSet(key, fetchFn, applyFn, opts = {}) {
+                const st = this.dataState[key] || (this.dataState[key] = { status: 'none', at: 0, error: null, loading: 0, tried: false });
+                st.loading++;
+                try {
+                    return await this._runLoadSet(st, key, fetchFn, applyFn, opts);
+                } finally {
+                    st.loading--;
+                    st.tried = true;
+                }
+            },
+
+            async _runLoadSet(st, key, fetchFn, applyFn, opts) {
+                const seq = this._setSeq[key] = (this._setSeq[key] || 0) + 1;
+                const superseded = () => seq !== this._setSeq[key];
+                const force = this._forceTry;
+                try {
+                    if ((!isOnline && !force) || connState.noSession) {
+                        throw Object.assign(new Error('No connection'), { code: 'OFFLINE' });
+                    }
+                    const timeout = (opts.timeoutMs || LOAD_TIMEOUT_MS) * (force ? 2 : 1);
+                    const data = await withTimeout((async () => {
+                        const result = await fetchFn();
+                        // Without a database session a read comes back empty, not
+                        // as an error. Never take "nothing" on trust.
+                        const empty = opts.isEmpty ? opts.isEmpty(result) : (Array.isArray(result) && result.length === 0);
+                        if (empty) {
+                            const session = await ensureDbSession();
+                            if (session === 'expired') throw Object.assign(new Error('Not signed in to the database'), { status: 401 });
+                            if (session !== 'ok') throw new Error('Failed to fetch');
                         }
-                        return aName.localeCompare(bName, undefined, { numeric: true });
+                        return result;
+                    })(), timeout, 'Loading ' + key);
+                    if (superseded()) return 'superseded';
+                    applyFn(data);
+                    st.status = 'fresh';
+                    st.at = Date.now();
+                    st.error = null;
+                    noteDbOk();
+                    if (opts.copy) writePhoneCopy(key, opts.copy(data));
+                    return true;
+                } catch (e) {
+                    if (superseded()) return 'superseded';
+                    console.warn('Could not load ' + key + ':', (e && e.message) || e);
+                    st.error = (e && e.message) || String(e);
+                    if (!(e && e.code === 'OFFLINE')) noteDbFail(e);
+                    if (st.at) {
+                        st.status = 'copy';        // what is in memory stays, as at st.at
+                    } else if (opts.copy) {
+                        const saved = await readPhoneCopy(key);
+                        if (superseded()) return 'superseded';
+                        if (saved && (!opts.copyOk || opts.copyOk(saved.data))) {
+                            applyFn(saved.data);
+                            st.status = 'copy';
+                            st.at = (saved.at && Date.parse(saved.at)) || 1;   // 1 = a copy of unknown date
+                        } else {
+                            st.status = 'none';
+                        }
+                    } else {
+                        st.status = 'none';
+                    }
+                    return false;
+                }
+            },
+
+            // Start-up, and "reload everything" after the queue has sent.
+            // Never throws and never hangs: every part has its own deadline.
+            load() {
+                if (this._loadRun) return this._loadRun;
+                this._loadRun = this._loadAll().finally(() => { this._loadRun = null; });
+                return this._loadRun;
+            },
+
+            async _loadAll() {
+                const quiet = p => Promise.resolve(p).catch(e => console.error('Load step failed:', e));
+                setConnBusy('Loading…');
+
+                // What a worker needs to see their run: the lists, the ticks
+                // (light: no photos) and the skips.
+                const core = Promise.all([
+                    this.loadCustomers(),
+                    this.loadServiceDays(),
+                    this.loadProducts(),
+                    this.loadRoundData(),
+                    this.loadMonthlySkips()
+                ].map(quiet));
+
+                // Heavier, or office-only. PODs come down with their photos, so on a
+                // weak connection they can take far longer than everything above.
+                let restDone = false;
+                const rest = withTimeout(Promise.all([
+                    this.loadPodsForMonth(),
+                    this.loadProgressPods(),
+                    this.loadInvoiceStatus(),
+                    this.loadSkippedInvoiceStatus(),
+                    this.loadServiceDayInvoiceStatus(),
+                    this.loadTankMovementsForMonth(),
+                    withTimeout(this.loadCalendarSyncSettings(), LOAD_TIMEOUT_MS, 'Calendar settings')
+                ].map(quiet)), POD_LOAD_TIMEOUT_MS * 2 + 30000, 'Data load').catch(e => console.error(e)).then(() => { restDone = true; });
+
+                await core;
+                this._overlayQueue();
+
+                // Load calendar URL from localStorage (not in DB)
+                const calUrl = localStorage.getItem('podCalendarUrl');
+                if (calUrl) this.calendarUrl = calUrl;
+
+                // Give the rest a moment so a normal start-up draws once, complete.
+                // If it is still coming down, show the app now and fill it in when
+                // it lands. With no connection there is nothing to wait for.
+                if (connState.reachable !== false && isOnline) {
+                    await Promise.race([rest, new Promise(r => setTimeout(r, LOAD_GRACE_MS))]);
+                }
+                if (restDone) {
+                    this._overlayQueue();
+                } else {
+                    rest.then(() => {
+                        this._overlayQueue();
+                        updateOfflineUI();
+                        refreshViewsAfterData();
                     });
-                    
-                    // Load products with categories
-                    const { data: products, error: prodError } = await supabase
-                        .from('products')
+                }
+                setConnBusy(null);
+                console.log('Data loaded:', Object.keys(this.dataState).map(k => k + '=' + this.dataState[k].status).join(' '));
+            },
+
+            // Re-run only the loads that are not live, in place. Used by Try again
+            // and by the automatic retry. Patient: each waits twice as long.
+            async reloadStale() {
+                const loaders = {
+                    customers: () => this.loadCustomers(),
+                    serviceDays: () => this.loadServiceDays(),
+                    products: () => this.loadProducts(),
+                    roundData: () => this.loadRoundData(),
+                    monthlySkips: () => this.loadMonthlySkips(),
+                    pods: () => (this._podsScope === 'week' ? this.loadPodsForWeek() : this.loadPodsForMonth()),
+                    progressPods: () => this.loadProgressPods(),
+                    invoiceStatus: () => this.loadInvoiceStatus(),
+                    skippedInvoice: () => this.loadSkippedInvoiceStatus(),
+                    serviceDayInvoice: () => this.loadServiceDayInvoiceStatus(),
+                    tankMovements: () => this.loadTankMovementsForMonth()
+                };
+                // A load still in flight is left to finish: restarting it would throw
+                // away whatever a slow connection has already brought down.
+                const keys = Object.keys(loaders).filter(k => this.dataState[k] && this.dataState[k].status !== 'fresh' && !this.dataState[k].loading);
+                if (!keys.length) return true;
+                this._forceTry = true;
+                let runs;
+                try {
+                    // Each loader reads _forceTry as it starts, before its first wait
+                    runs = keys.map(k => Promise.resolve(loaders[k]()).catch(e => console.error('Reload of ' + k + ' failed:', e)));
+                } finally {
+                    this._forceTry = false;
+                }
+                await Promise.all(runs);
+                this._overlayQueue();
+                return keys.every(k => this.dataState[k].status === 'fresh');
+            },
+
+            // Are the ticks on screen live?
+            //   'fresh' - yes
+            //   'copy'  - they are as at `at` (plus anything done on this phone since)
+            //   'none'  - there are none to show: "not ticked" means nothing
+            // Either list of PODs being live is enough: the light round list
+            // covers every POD the full month list does.
+            ticksInfo() {
+                const p = this.dataState.progressPods;
+                const r = this.dataState.roundData;
+                if (!p && !r) return { status: 'fresh', at: 0 };   // nothing has been asked for yet
+                if ((p && p.status === 'fresh') || (r && r.status === 'fresh')) return { status: 'fresh', at: Date.now() };
+                const at = Math.max(p ? p.at : 0, r ? r.at : 0);
+                return at ? { status: 'copy', at } : { status: 'none', at: 0 };
+            },
+
+            // Is a first load still coming down (after the app has been shown)?
+            pendingLoads() {
+                return Object.keys(this.dataState).some(k => {
+                    const s = this.dataState[k];
+                    return s.status !== 'fresh' && s.loading > 0 && !s.tried;
+                });
+            },
+
+            // What is not live right now, in words for the connection strip.
+            // null when everything is.
+            staleSummary() {
+                const st = k => this.dataState[k];
+                const bad = k => !!st(k) && st(k).status !== 'fresh' && (st(k).tried || !st(k).loading);
+                const keys = Object.keys(this.dataState).filter(bad);
+                if (!keys.length) return null;
+                const lists = ['customers', 'serviceDays', 'products'].filter(bad);
+                const ticks = this.ticksInfo();
+                let text, short;
+                if (lists.some(k => st(k).status === 'none')) {
+                    text = 'Could not load the run lists.';
+                    short = 'Run lists not loaded.';
+                } else if (ticks.status === 'none') {
+                    text = 'Could not load today’s ticks. Jobs already done may show as not done.';
+                    short = 'Ticks not loaded.';
+                } else if (lists.length) {
+                    const when = formatAsAt(Math.min(...lists.map(k => st(k).at)));
+                    text = `Could not load the latest run lists. Showing the copy from ${when}.`;
+                    short = `Showing the copy from ${when}.`;
+                } else if (ticks.status === 'copy') {
+                    text = `Could not load the latest ticks. Showing them as at ${formatAsAt(ticks.at)}.`;
+                    short = `Ticks as at ${formatAsAt(ticks.at)}.`;
+                } else if (keys.some(k => k === 'pods' || k === 'progressPods' || k === 'monthlySkips')) {
+                    text = 'Some job details have not loaded yet.';
+                    short = '';
+                } else {
+                    text = 'Some office data (invoice ticks or tank movements) did not load.';
+                    short = '';
+                }
+                return { keys, text, short };
+            },
+
+            loadCustomers() {
+                // Paginated (Supabase has a 1000 row default limit). The id tiebreak
+                // keeps paging stable: `order` repeats across runs, and without a
+                // unique sort key a page boundary can repeat or skip rows.
+                return this._loadSet('customers',
+                    async () => (await fetchAllFiltered(() => supabase
+                        .from('customers')
                         .select('*')
-                        .eq('is_active', true)
-                        .order('category', { ascending: true })
-                        .order('display_name', { ascending: true });
-                    if (prodError) throw prodError;
-                    this.products = products || [];
-                    // Keep flat list of names for backward compatibility
-                    this.productNames = this.products.map(p => p.display_name || p.name);
-                    
-                    // Load PODs for selected month
-                    await this.loadPodsForMonth();
-                    
-                    // Load progress PODs for today's month (always today, never affected by admin calendar nav)
-                    await this.loadProgressPods();
-                    // Run dates and recent PODs, so a run brought forward into this month is its own round
-                    await this.loadRoundData();
-                    
-                    // Load invoice status — paginated to bypass 1000 row default limit
-                    {
-                        let allInvoices = [];
-                        let page = 0;
-                        const pageSize = 1000;
-                        let hasMore = true;
-                        while (hasMore) {
-                            const { data: batch, error: invError } = await supabase
-                                .from('invoice_status')
-                                .select('*')
-                                .range(page * pageSize, (page + 1) * pageSize - 1);
-                            if (invError) throw invError;
-                            if (batch && batch.length > 0) {
-                                allInvoices = allInvoices.concat(batch);
-                                hasMore = batch.length === pageSize;
-                                page++;
-                            } else {
-                                hasMore = false;
+                        .order('order', { ascending: true })
+                        .order('id', { ascending: true }))).map(customerFromRow),
+                    list => { this.customers = list; },
+                    { copy: list => list });
+            },
+
+            loadServiceDays() {
+                return this._loadSet('serviceDays',
+                    async () => {
+                        const serviceDays = (await fetchAllRows('service_days', '*', 'name')) || [];
+                        // Sort service days naturally (Day 1, Day 2, ..., Day 10, Day 11, etc.)
+                        serviceDays.sort((a, b) => {
+                            const aName = a.name || '';
+                            const bName = b.name || '';
+                            // Extract the numeric part for natural sorting
+                            const aMatch = aName.match(/^(Day\s*)(\d+\.?\d*)/i);
+                            const bMatch = bName.match(/^(Day\s*)(\d+\.?\d*)/i);
+                            if (aMatch && bMatch) {
+                                return parseFloat(aMatch[2]) - parseFloat(bMatch[2]);
                             }
-                        }
-                        this.invoiceStatus = {};
-                        allInvoices.forEach(inv => {
-                            this.invoiceStatus[inv.pod_id] = {
+                            return aName.localeCompare(bName, undefined, { numeric: true });
+                        });
+                        return serviceDays;
+                    },
+                    list => { this.serviceDays = list; },
+                    { copy: list => list });
+            },
+
+            loadProducts() {
+                return this._loadSet('products',
+                    async () => {
+                        // Load products with categories
+                        const { data: products, error: prodError } = await supabase
+                            .from('products')
+                            .select('*')
+                            .eq('is_active', true)
+                            .order('category', { ascending: true })
+                            .order('display_name', { ascending: true });
+                        if (prodError) throw prodError;
+                        return products || [];
+                    },
+                    list => {
+                        this.products = list;
+                        // Keep flat list of names for backward compatibility
+                        this.productNames = this.products.map(p => p.display_name || p.name);
+                    },
+                    { copy: list => list });
+            },
+
+            // Office data: not kept in the phone's saved copy.
+            loadInvoiceStatus() {
+                return this._loadSet('invoiceStatus',
+                    // Paginated to bypass the 1000 row default limit; ordered by the
+                    // primary key so pages cannot repeat or skip rows.
+                    () => fetchAllFiltered(() => supabase
+                        .from('invoice_status')
+                        .select('*')
+                        .order('pod_id', { ascending: true })),
+                    rows => {
+                        const status = {};
+                        rows.forEach(inv => {
+                            status[inv.pod_id] = {
                                 invoiced: inv.invoiced,
                                 checkedSent: inv.checked_sent || false,
                                 invoicedAt: inv.invoiced_at || null,
                                 invoicedBy: inv.invoiced_by || null
                             };
                         });
-                        console.log(`Loaded ${allInvoices.length} invoice status entries`);
-                    }
-                    
-                    // Load skipped customer invoice status
-                    await this.loadSkippedInvoiceStatus();
-                    
-                    // Load service day invoice status
-                    await this.loadServiceDayInvoiceStatus();
-                    
-                    // Load tank movements for selected month
-                    await this.loadTankMovementsForMonth();
-                    
-                    // Load monthly skips for selected month
-                    await this.loadMonthlySkips();
-                    
-                    // Load calendar URL from localStorage (not in DB)
-                    const calUrl = localStorage.getItem('podCalendarUrl');
-                    if (calUrl) this.calendarUrl = calUrl;
-                    
-                    // Load calendar sync settings
-                    await this.loadCalendarSyncSettings();
-                    
-                    console.log('Data loaded:', {
-                        customers: this.customers.length,
-                        serviceDays: this.serviceDays.length,
-                        products: this.products.length,
-                        pods: this.pods.length
+                        this.invoiceStatus = status;
+                        console.log(`Loaded ${rows.length} invoice status entries`);
                     });
-                    
-                    // Cache essential data for offline use
-                    cacheForOffline('customers', this.customers);
-                    cacheForOffline('serviceDays', this.serviceDays);
-                    cacheForOffline('products', this.products);
-                    cacheForOffline('invoiceStatus', this.invoiceStatus);
-                    
-                } catch (error) {
-                    console.error('Error loading data:', error);
-                    
-                    // Try to load from cache on failure
-                    const cachedCustomers = getOfflineCache('customers');
-                    if (cachedCustomers && cachedCustomers.length > 0) {
-                        console.log('📦 Loading from offline cache');
-                        await this.loadFromCache();
-                        showToast('⚠️ Using cached data (offline)', 'error');
-                    } else {
-                        showToast('Error loading data: ' + error.message, 'error');
-                    }
-                }
             },
-            
-            async loadFromCache() {
-                const cachedCustomers = getOfflineCache('customers');
-                const cachedServiceDays = getOfflineCache('serviceDays');
-                const cachedProducts = getOfflineCache('products');
-                const cachedPods = getOfflineCache('pods');
-                const cachedInvoiceStatus = getOfflineCache('invoiceStatus');
-                
-                if (cachedCustomers) {
-                    this.customers = cachedCustomers;
-                    console.log(`📦 Loaded ${this.customers.length} customers from cache`);
-                }
-                if (cachedServiceDays) {
-                    this.serviceDays = cachedServiceDays;
-                }
-                if (cachedProducts) {
-                    this.products = cachedProducts;
-                    this.productNames = this.products.map(p => p.display_name || p.name);
-                }
-                if (cachedPods) {
-                    this.pods = cachedPods;
-                }
-                if (cachedInvoiceStatus) {
-                    this.invoiceStatus = cachedInvoiceStatus;
-                }
-                
-                // Load any pending items from offline queue and merge with cached pods
-                const queue = getOfflineQueue();
-                const queuedPods = queue.filter(q => q.type === 'pod');
-                if (queuedPods.length > 0) {
-                    console.log(`📦 Found ${queuedPods.length} queued PODs`);
-                }
-                
-                showToast(`📦 Loaded from cache (${this.customers.length} customers)`, 'success');
-            },
-            
             scheduledDays: [],
             calendarEvents: [],          // worker-view calendar events (written by loadWorkerCalendarEvents)
             adminCalendarEvents: [],     // admin-view calendar events (written by loadScheduledDaysForWeek/Month)
@@ -5836,189 +6454,102 @@
                 return this._trackPodsLoad(loadSeq => this._loadPodsForWeek(loadSeq));
             },
             async _loadPodsForMonth(loadSeq) {
-                try {
-                    const { start, end } = getMonthDateRange();
-                    const startStr = start.toISOString().split('T')[0];
-                    const endStr = end.toISOString().split('T')[0];
-                    
-                    const pods = await fetchAllFiltered(() => supabase
+                const { start, end } = getMonthDateRange();
+                const startStr = start.toISOString().split('T')[0];
+                const endStr = end.toISOString().split('T')[0];
+                const month = selectedMonth;
+                const year = selectedYear;
+                this._podsScope = 'month';
+
+                const result = await this._loadSet('pods',
+                    () => fetchAllFiltered(() => supabase
                         .from('pods')
                         .select('*')
                         .gte('date', startStr)
                         .lte('date', endStr)
                         .order('timestamp', { ascending: false })
-                        .order('id', { ascending: false }));
-                    const podsError = null;
-                    
-                    if (podsError) throw podsError;
-                    
-                    // A newer month/week load started while this one was in flight (quick
-                    // clicks through the calendar): keep that one's PODs, not these.
-                    if (loadSeq !== this._podsLoadSeq) return false;
-                    // Map snake_case from DB to camelCase for JS
-                    this.pods = (pods || []).map(p => ({
-                        id: p.id,
-                        customerId: p.customer_id,
-                        customerName: p.customer_name,
-                        customerAddress: p.customer_address,
-                        runDay: p.run_day,
-                        date: p.date,
-                        timestamp: p.timestamp,
-                        serviceType: p.service_type,
-                        carbsolve: p.carbsolve,
-                        tankServiced: p.tank_serviced,
-                        serviceNotes: p.service_notes,
-                        products: p.products,
-                        notes: p.notes,
-                        photo: p.photo,
-                        signature: p.signature,
-                        signatureName: p.signature_name,
-                        isRentalOnly: p.is_rental_only || false,
-                        isQuickComplete: p.is_quick_complete || false,
-                        isAdHoc: p.is_ad_hoc || false,
-                        sourceRunDay: p.source_run_day,
-                        calendarEventId: p.calendar_event_id || null,
-                        archived: p.archived,
-                        tankLabel: p.tank_label || null,
-                        tankServices: p.tank_services || null,
-                        completedBy: p.completed_by || null,
-                        completedAt: p.completed_at || null,
-                        invoiceNotes: p.invoice_notes || null,
-                        linkExcluded: p.link_excluded || false,
-                        orderNumber: p.order_number || null
-                    }));
-                    
-                    // Also load scheduled days for the month
-                    await this.loadScheduledDaysForMonth();
-                    
-                    console.log(`Loaded ${this.pods.length} PODs for ${MONTH_NAMES[selectedMonth]} ${selectedYear}`);
-                } catch (error) {
-                    console.error('Error loading PODs for month:', error);
-                    showToast('Error loading PODs: ' + error.message, 'error');
+                        .order('id', { ascending: false })),
+                    rows => {
+                        this.pods = rows.map(podFromRow);
+                        this._overlayQueue();
+                        console.log(`Loaded ${this.pods.length} PODs for ${MONTH_NAMES[month]} ${year}`);
+                    },
+                    { timeoutMs: POD_LOAD_TIMEOUT_MS });
+
+                // A newer month/week load started while this one was in flight (quick
+                // clicks through the calendar): keep that one's PODs, not these.
+                if (result === 'superseded') return false;
+
+                // Also load scheduled days for the month
+                if (result === true) {
+                    await withTimeout(this.loadScheduledDaysForMonth(), LOAD_TIMEOUT_MS, 'Run dates')
+                        .catch(e => console.warn('Could not load scheduled days:', e && e.message));
                 }
             },
-            
+
             async _loadPodsForWeek(loadSeq) {
-                try {
-                    const startStr = formatDateLocal(selectedWeekStart);
-                    const friday = new Date(selectedWeekStart); // extended to Sunday
-                    friday.setDate(friday.getDate() + 6);
-                    const endStr = formatDateLocal(friday);
-                    
-                    const pods = await fetchAllFiltered(() => supabase
+                const startStr = formatDateLocal(selectedWeekStart);
+                const friday = new Date(selectedWeekStart); // extended to Sunday
+                friday.setDate(friday.getDate() + 6);
+                const endStr = formatDateLocal(friday);
+                this._podsScope = 'week';
+
+                const result = await this._loadSet('pods',
+                    () => fetchAllFiltered(() => supabase
                         .from('pods')
                         .select('*')
                         .gte('date', startStr)
                         .lte('date', endStr)
                         .order('timestamp', { ascending: false })
-                        .order('id', { ascending: false }));
-                    const podsError = null;
-                    
-                    if (podsError) throw podsError;
-                    
-                    // A newer month/week load started while this one was in flight (quick
-                    // clicks through the calendar): keep that one's PODs, not these.
-                    if (loadSeq !== this._podsLoadSeq) return false;
-                    this.pods = (pods || []).map(p => ({
-                        id: p.id,
-                        customerId: p.customer_id,
-                        customerName: p.customer_name,
-                        customerAddress: p.customer_address,
-                        runDay: p.run_day,
-                        date: p.date,
-                        timestamp: p.timestamp,
-                        serviceType: p.service_type,
-                        carbsolve: p.carbsolve,
-                        tankServiced: p.tank_serviced,
-                        serviceNotes: p.service_notes,
-                        products: p.products,
-                        notes: p.notes,
-                        photo: p.photo,
-                        signature: p.signature,
-                        signatureName: p.signature_name,
-                        isRentalOnly: p.is_rental_only || false,
-                        isQuickComplete: p.is_quick_complete || false,
-                        isAdHoc: p.is_ad_hoc || false,
-                        sourceRunDay: p.source_run_day,
-                        calendarEventId: p.calendar_event_id || null,
-                        archived: p.archived,
-                        tankLabel: p.tank_label || null,
-                        tankServices: p.tank_services || null,
-                        completedBy: p.completed_by || null,
-                        completedAt: p.completed_at || null,
-                        invoiceNotes: p.invoice_notes || null,
-                        linkExcluded: p.link_excluded || false,
-                        orderNumber: p.order_number || null
-                    }));
-                    
-                    console.log(`Loaded ${this.pods.length} PODs for week starting ${startStr}`);
-                } catch (error) {
-                    console.error('Error loading PODs for week:', error);
-                    showToast('Error loading PODs: ' + error.message, 'error');
-                }
+                        .order('id', { ascending: false })),
+                    rows => {
+                        this.pods = rows.map(podFromRow);
+                        this._overlayQueue();
+                        console.log(`Loaded ${this.pods.length} PODs for week starting ${startStr}`);
+                    },
+                    { timeoutMs: POD_LOAD_TIMEOUT_MS });
+
+                // A newer month/week load started while this one was in flight (quick
+                // clicks through the calendar): keep that one's PODs, not these.
+                if (result === 'superseded') return false;
             },
-            
-            // Load PODs for a specific month (used for progress tiles)
+
+            // One month's PODs, in full. Throws when they cannot be loaded: an
+            // empty list from here always means the month really has none.
+            async _fetchPodsForMonth(month, year, customerIds = null) {
+                const start = new Date(year, month, 1);
+                const end = new Date(year, month + 1, 0);
+                const startStr = formatDateLocal(start);
+                const endStr = formatDateLocal(end);
+
+                const pods = await fetchAllFiltered(() => {
+                    let query = supabase
+                        .from('pods')
+                        .select('*')
+                        .gte('date', startStr)
+                        .lte('date', endStr);
+                    if (customerIds && customerIds.length) query = query.in('customer_id', customerIds);
+                    return query
+                        .order('timestamp', { ascending: false })
+                        .order('id', { ascending: false });
+                });
+                return (pods || []).map(podFromRow);
+            },
+
+            // Load PODs for a specific month (a past month's runsheet). Returns []
+            // when the load fails and sets _historyFailed, so the screen can say
+            // "could not load" instead of showing every venue as not serviced.
             async loadPodsForSpecificMonth(month, year, customerIds = null) {
                 try {
-                    const start = new Date(year, month, 1);
-                    const end = new Date(year, month + 1, 0);
-                    const startStr = formatDateLocal(start);
-                    const endStr = formatDateLocal(end);
-                    
-                    const pods = await fetchAllFiltered(() => {
-                        let query = supabase
-                            .from('pods')
-                            .select('*')
-                            .gte('date', startStr)
-                            .lte('date', endStr);
-                        if (customerIds && customerIds.length) query = query.in('customer_id', customerIds);
-                        return query
-                            .order('timestamp', { ascending: false })
-                            .order('id', { ascending: false });
-                    });
-                    const podsError = null;
-                    
-                    if (podsError) throw podsError;
-                    
-                    // Return mapped PODs (don't overwrite this.pods)
-                    return (pods || []).map(p => ({
-                        id: p.id,
-                        customerId: p.customer_id,
-                        customerName: p.customer_name,
-                        customerAddress: p.customer_address,
-                        runDay: p.run_day,
-                        date: p.date,
-                        timestamp: p.timestamp,
-                        serviceType: p.service_type,
-                        carbsolve: p.carbsolve,
-                        tankServiced: p.tank_serviced,
-                        serviceNotes: p.service_notes,
-                        products: p.products,
-                        notes: p.notes,
-                        photo: p.photo,
-                        signature: p.signature,
-                        signatureName: p.signature_name,
-                        isRentalOnly: p.is_rental_only || false,
-                        isQuickComplete: p.is_quick_complete || false,
-                        isAdHoc: p.is_ad_hoc || false,
-                        sourceRunDay: p.source_run_day,
-                        calendarEventId: p.calendar_event_id || null,
-                        archived: p.archived,
-                        tankLabel: p.tank_label || null,
-                        tankServices: p.tank_services || null,
-                        completedBy: p.completed_by || null,
-                        completedAt: p.completed_at || null,
-                        invoiceNotes: p.invoice_notes || null,
-                        linkExcluded: p.link_excluded || false,
-                        orderNumber: p.order_number || null
-                    }));
+                    const pods = await withTimeout(this._fetchPodsForMonth(month, year, customerIds), POD_LOAD_TIMEOUT_MS, 'Loading PODs');
+                    this._historyFailed = false;
+                    return pods;
                 } catch (error) {
                     console.error('Error loading PODs for specific month:', error);
+                    this._historyFailed = true;
                     return [];
                 }
             },
-            
             // A past month's PODs for a set of venues, for the worker runsheet's
             // historical view. In Week view db.pods holds one week only, so without
             // this a past month's runsheet showed every venue as Not Serviced.
@@ -6027,6 +6558,7 @@
                 const key = `${year}-${month}:${ids.join(',')}`;
                 if (!ids.length || key === this._historyKey) return false;
                 this._historyLoading = true;
+                this._historyFailed = false;
                 try {
                     const pods = await this.loadPodsForSpecificMonth(month, year, ids);
                     this.historyPods = pods;
@@ -6050,68 +6582,139 @@
                 }
                 return pod || null;
             },
+            // Is there already a POD for this venue on this date?
+            //   pod     - yes, and it is loaded in full: open it
+            //   light   - yes, but only its tick is on this phone (it came from the
+            //             saved copy, or its date is outside the loaded period)
+            //   unknown - cannot tell: the ticks are not live, so "none found"
+            //             proves nothing. Until v11.63 this case offered a blank form.
+            podCheck(customerId, date, skipAdHoc = false) {
+                const pod = this.findPodOnDate(customerId, date, skipAdHoc);
+                if (pod) return { pod };
+                const light = this.roundData.pods.find(p =>
+                    p.customerId === customerId && p.date === date && !(skipAdHoc && p.isAdHoc)) || null;
+                if (light) return { light };
+                return { unknown: this.ticksInfo().status !== 'fresh' };
+            },
             // db.pods plus any history PODs it does not already hold
             podsWithHistory() {
                 if (!this.historyPods.length) return this.pods;
                 const have = new Set(this.pods.map(p => p.id));
                 return this.pods.concat(this.historyPods.filter(p => !have.has(p.id)));
             },
-            // Always loads today's real month into this.progressPods — unaffected by admin calendar nav
-            async loadProgressPods() {
+            // Always loads today's real month into this.progressPods — unaffected by admin calendar nav.
+            // If it cannot be loaded, what is already in memory stays (it used to be emptied,
+            // which is how every tick could vanish and come back on a bad connection).
+            loadProgressPods() {
                 const now = new Date();
-                this.progressPods = await this.loadPodsForSpecificMonth(now.getMonth(), now.getFullYear());
-                console.log(`Loaded ${this.progressPods.length} progress PODs for ${MONTH_NAMES[now.getMonth()]} ${now.getFullYear()}`);
+                return this._loadSet('progressPods',
+                    () => this._fetchPodsForMonth(now.getMonth(), now.getFullYear()),
+                    pods => {
+                        this.progressPods = pods;
+                        this._overlayQueue();
+                        console.log(`Loaded ${this.progressPods.length} progress PODs for ${MONTH_NAMES[now.getMonth()]} ${now.getFullYear()}`);
+                    },
+                    { timeoutMs: POD_LOAD_TIMEOUT_MS });
             },
-            
+
             // Light copy of the last few months' PODs plus the calendar's run dates:
             // what runPeriod needs to tell one round of a run from the next.
-            async loadRoundData() {
-                try {
-                    const now = new Date();
-                    const from = formatDateLocal(new Date(now.getFullYear(), now.getMonth() - 2, 1));
-                    const to = formatDateLocal(new Date(now.getFullYear(), now.getMonth() + 3, 0));
-                    const [pods, events] = await withTimeout(Promise.all([
-                        fetchAllFiltered(() => supabase
-                            .from('pods')
-                            .select('id, customer_id, run_day, source_run_day, date, timestamp, is_ad_hoc, archived')
-                            .gte('date', from)
-                            .order('date', { ascending: true })
-                            .order('id', { ascending: true })),
-                        fetchAllFiltered(() => supabase
-                            .from('worker_calendar_events')
-                            .select('id, event_date, event_title, service_day_name')
-                            .eq('is_service_day', true)
-                            .gte('event_date', from)
-                            .lte('event_date', to)
-                            .order('event_date', { ascending: true })
-                            .order('id', { ascending: true }))
-                    ]), 15000, 'Run round data');
-                    const schedule = {};
-                    (events || []).forEach(e => {
-                        // Same override as the calendar views: "Pro ..." events are not runs
-                        if (!e.service_day_name || /^Pro[\s-]/i.test(e.event_title || '')) return;
-                        (schedule[e.service_day_name] = schedule[e.service_day_name] || []).push(e.event_date);
+            // This is also what the phone keeps as its saved copy of the ticks:
+            // small, and with no photos or signatures in it.
+            loadRoundData() {
+                const now = new Date();
+                const from = formatDateLocal(new Date(now.getFullYear(), now.getMonth() - 2, 1));
+                const to = formatDateLocal(new Date(now.getFullYear(), now.getMonth() + 3, 0));
+                return this._loadSet('roundData',
+                    async () => {
+                        const [pods, events] = await Promise.all([
+                            fetchAllFiltered(() => supabase
+                                .from('pods')
+                                .select('id, customer_id, run_day, source_run_day, date, timestamp, is_ad_hoc, archived')
+                                .gte('date', from)
+                                .order('date', { ascending: true })
+                                .order('id', { ascending: true })),
+                            fetchAllFiltered(() => supabase
+                                .from('worker_calendar_events')
+                                .select('id, event_date, event_title, service_day_name')
+                                .eq('is_service_day', true)
+                                .gte('event_date', from)
+                                .lte('event_date', to)
+                                .order('event_date', { ascending: true })
+                                .order('id', { ascending: true }))
+                        ]);
+                        const schedule = {};
+                        (events || []).forEach(e => {
+                            // Same override as the calendar views: "Pro ..." events are not runs
+                            if (!e.service_day_name || /^Pro[\s-]/i.test(e.event_title || '')) return;
+                            (schedule[e.service_day_name] = schedule[e.service_day_name] || []).push(e.event_date);
+                        });
+                        return {
+                            schedule,
+                            pods: (pods || []).map(p => ({
+                                id: p.id,
+                                customerId: p.customer_id,
+                                runDay: p.run_day,
+                                sourceRunDay: p.source_run_day,
+                                date: p.date,
+                                timestamp: p.timestamp,
+                                isAdHoc: p.is_ad_hoc || false,
+                                archived: p.archived
+                            }))
+                        };
+                    },
+                    data => {
+                        this.roundData = { loaded: true, schedule: data.schedule || {}, pods: data.pods || [] };
+                        this._overlayQueue();
+                    },
+                    {
+                        copy: data => data,
+                        isEmpty: data => !data.pods.length && !Object.keys(data.schedule).length
                     });
-                    this.roundData = {
-                        loaded: true,
-                        schedule,
-                        pods: (pods || []).map(p => ({
-                            id: p.id,
-                            customerId: p.customer_id,
-                            runDay: p.run_day,
-                            sourceRunDay: p.source_run_day,
-                            date: p.date,
-                            timestamp: p.timestamp,
-                            isAdHoc: p.is_ad_hoc || false,
-                            archived: p.archived
-                        }))
-                    };
+            },
+
+            // Work still waiting on this phone is part of what the worker has done:
+            // show it after every load, including a start with no connection.
+            // (Until v11.63 a queued POD's tick vanished whenever PODs were reloaded.)
+            _overlayQueue() {
+                let items;
+                try {
+                    items = getOfflineQueue().concat(getFailedSyncItems());
                 } catch (e) {
-                    // Offline or slow: keep what we had. Runsheets then work from the PODs already loaded.
-                    console.warn('Could not load run round data:', e);
+                    return;
+                }
+                for (const item of items) {
+                    const d = item && item.data;
+                    if (!d || d.id == null) continue;
+                    if (item.type === 'pod') {
+                        const idx = this.pods.findIndex(p => p.id === d.id);
+                        // Already loaded from the database: keep that, unless this is an edit still to send
+                        let pod = idx >= 0 ? this.pods[idx] : null;
+                        if (!pod || item.edit) {
+                            pod = podFromRow(d);
+                            if (idx >= 0) this.pods[idx] = pod; else this.pods.push(pod);
+                        }
+                        this._syncProgressPod(pod);
+                    } else if (item.type === 'deletePod') {
+                        const idx = this.pods.findIndex(p => p.id === d.id);
+                        if (idx >= 0) this.pods.splice(idx, 1);
+                        this._syncProgressPod({ id: d.id, date: null }, true);
+                    }
                 }
             },
 
+            // Keep the phone's saved copy of the ticks in step with work done on
+            // this phone, so a restart with no connection still shows it.
+            _saveRoundCopySoon() {
+                const st = this.dataState.roundData;
+                if (!st || !st.at) return;   // never loaded: nothing trustworthy to store
+                clearTimeout(this._roundCopyTimer);
+                this._roundCopyTimer = setTimeout(() => {
+                    writePhoneCopy('roundData',
+                        { schedule: this.roundData.schedule, pods: this.roundData.pods.map(lightPod) },
+                        st.at > 1 ? st.at : null);
+                }, 2000);
+            },
             _syncRoundPod(pod, remove = false) {
                 if (!pod) return;
                 const h = this.historyPods.findIndex(p => p.id === pod.id);
@@ -6128,6 +6731,7 @@
                 } else {
                     list.push(pod);
                 }
+                this._saveRoundCopySoon();
             },
 
             // The round a run is in on a given date: which month's round it is and
@@ -6757,7 +7361,7 @@
                         releaseWriteAhead(qid);
                         commitLocal();
                         showConnectionLostBar();
-                        showToast('⚠️ POD saved on your phone — the app is not responding. Tap Reconnect.', 'error');
+                        showToast('⚠️ POD saved on your phone — the app is not responding. Tap Try again at the top.', 'error');
                         return true;
                     }
 
@@ -6873,7 +7477,6 @@
                         .select();
                     if (error) throw error;
                     // Keep offline cache in sync so hard refresh shows correct state
-                    cacheForOffline('invoiceStatus', this.invoiceStatus);
                     return true;
                 } catch (error) {
                     console.error('Error saving invoice status:', error);
@@ -6883,43 +7486,27 @@
                 }
             },
             
-            async loadSkippedInvoiceStatus() {
-                try {
-                    let allSkipped = [];
-                    let skippedPage = 0;
-                    const skippedPageSize = 1000;
-                    let skippedHasMore = true;
-                    while (skippedHasMore) {
-                        const { data: batch, error } = await supabase
-                            .from('skipped_invoice_status')
-                            .select('*')
-                            .range(skippedPage * skippedPageSize, (skippedPage + 1) * skippedPageSize - 1);
-                        if (error) throw error;
-                        if (batch && batch.length > 0) {
-                            allSkipped = allSkipped.concat(batch);
-                            skippedHasMore = batch.length === skippedPageSize;
-                            skippedPage++;
-                        } else {
-                            skippedHasMore = false;
-                        }
-                    }
-                    this.skippedInvoiceStatus = {};
-                    this.skippedInvoiceNotes = {};
-                    allSkipped.forEach(row => {
-                        const key = `${row.customer_id}|${row.service_date}`;
-                        this.skippedInvoiceStatus[key] = {
-                            invoiced: row.invoiced,
-                            checkedSent: row.checked_sent || false
-                        };
-                        if (row.invoice_notes) this.skippedInvoiceNotes[key] = row.invoice_notes;
+            loadSkippedInvoiceStatus() {
+                return this._loadSet('skippedInvoice',
+                    () => fetchAllFiltered(() => supabase
+                        .from('skipped_invoice_status')
+                        .select('*')
+                        .order('id', { ascending: true })),
+                    rows => {
+                        const status = {};
+                        const notes = {};
+                        rows.forEach(row => {
+                            const key = `${row.customer_id}|${row.service_date}`;
+                            status[key] = {
+                                invoiced: row.invoiced,
+                                checkedSent: row.checked_sent || false
+                            };
+                            if (row.invoice_notes) notes[key] = row.invoice_notes;
+                        });
+                        this.skippedInvoiceStatus = status;
+                        this.skippedInvoiceNotes = notes;
                     });
-                } catch (e) {
-                    console.log('skipped_invoice_status not available:', e);
-                    this.skippedInvoiceStatus = {};
-                    this.skippedInvoiceNotes = {};
-                }
             },
-            
             async saveSkippedInvoiceStatus(customerId, serviceDate, invoiced, checkedSent) {
                 try {
                     const { error } = await supabase
@@ -6940,28 +7527,22 @@
                 }
             },
             
-            async loadServiceDayInvoiceStatus() {
-                try {
-                    const data = await fetchAllRows('service_day_invoice_status', '*', 'id');
-                    const error = null;
-                    
-                    this.serviceDayInvoiceStatus = {};
-                    if (!error && data) {
-                        data.forEach(item => {
+            loadServiceDayInvoiceStatus() {
+                return this._loadSet('serviceDayInvoice',
+                    () => fetchAllRows('service_day_invoice_status', '*', 'id'),
+                    rows => {
+                        const status = {};
+                        rows.forEach(item => {
                             // Key by "serviceDayName|date" for unique identification
                             const key = `${item.service_day_name}|${item.service_date}`;
-                            this.serviceDayInvoiceStatus[key] = {
+                            status[key] = {
                                 invoiced: item.invoiced,
                                 invoicedAt: item.invoiced_at
                             };
                         });
-                    }
-                } catch (e) {
-                    console.log('Service day invoice status table not set up yet');
-                    this.serviceDayInvoiceStatus = {};
-                }
+                        this.serviceDayInvoiceStatus = status;
+                    });
             },
-            
             async saveServiceDayInvoiceStatus(serviceDayName, serviceDate, invoiced) {
                 try {
                     const { error } = await supabase
@@ -6999,58 +7580,45 @@
                 return this.serviceDayInvoiceStatus[key]?.invoicedAt || null;
             },
             
-            async loadTankMovementsForMonth() {
-                try {
-                    const { start, end } = getMonthDateRange();
-                    const startStr = start.toISOString().split('T')[0];
-                    const endStr = end.toISOString().split('T')[0];
-                    
-                    const data = await fetchAllFiltered(() => supabase
+            loadTankMovementsForMonth() {
+                const { start, end } = getMonthDateRange();
+                const startStr = start.toISOString().split('T')[0];
+                const endStr = end.toISOString().split('T')[0];
+                return this._loadSet('tankMovements',
+                    () => fetchAllFiltered(() => supabase
                         .from('tank_movements')
                         .select('*')
                         .gte('date', startStr)
                         .lte('date', endStr)
                         .order('timestamp', { ascending: false })
-                        .order('id', { ascending: false }));
-                    const error = null;
-                    
-                    if (error) {
-                        console.log('Tank movements table may not exist yet');
-                        this.tankMovements = [];
-                        return;
-                    }
-                    
-                    this.tankMovements = (data || []).map(tm => ({
-                        id: tm.id,
-                        customerId: tm.customer_id,
-                        customerName: tm.customer_name,
-                        runDay: tm.run_day,
-                        date: tm.date,
-                        timestamp: tm.timestamp,
-                        movementType: tm.movement_type,
-                        tankNoPlaced: tm.tank_no_placed,
-                        tankNoPulled: tm.tank_no_pulled,
-                        carbsolve: tm.carbsolve,
-                        reason: tm.reason,
-                        sourceRunDay: tm.source_run_day,
-                        calendarEventId: tm.calendar_event_id || null,
-                        completedBy: tm.completed_by || null,
-                        invoiceNotes: tm.invoice_notes || null,
-                        invoiced: tm.invoiced || false,
-                        checkedSent: tm.checked_sent || false,
-                        invoicedAt: tm.invoiced_at || null,
-                        invoicedBy: tm.invoiced_by || null,
-                        linkExcluded: tm.link_excluded || false,
-                        orderNumber: tm.order_number || null
-                    }));
-                    
-                    console.log(`Loaded ${this.tankMovements.length} tank movements`);
-                } catch (e) {
-                    console.log('Error loading tank movements:', e);
-                    this.tankMovements = [];
-                }
+                        .order('id', { ascending: false })),
+                    rows => {
+                        this.tankMovements = rows.map(tm => ({
+                            id: tm.id,
+                            customerId: tm.customer_id,
+                            customerName: tm.customer_name,
+                            runDay: tm.run_day,
+                            date: tm.date,
+                            timestamp: tm.timestamp,
+                            movementType: tm.movement_type,
+                            tankNoPlaced: tm.tank_no_placed,
+                            tankNoPulled: tm.tank_no_pulled,
+                            carbsolve: tm.carbsolve,
+                            reason: tm.reason,
+                            sourceRunDay: tm.source_run_day,
+                            calendarEventId: tm.calendar_event_id || null,
+                            completedBy: tm.completed_by || null,
+                            invoiceNotes: tm.invoice_notes || null,
+                            invoiced: tm.invoiced || false,
+                            checkedSent: tm.checked_sent || false,
+                            invoicedAt: tm.invoiced_at || null,
+                            invoicedBy: tm.invoiced_by || null,
+                            linkExcluded: tm.link_excluded || false,
+                            orderNumber: tm.order_number || null
+                        }));
+                        console.log(`Loaded ${this.tankMovements.length} tank movements`);
+                    });
             },
-            
             async saveTankMovement(movement) {
                 // Prepare the data object for Supabase
                 const tmData = {
@@ -7103,7 +7671,7 @@
                     }
                     if (isTimeout(error)) {
                         showConnectionLostBar();
-                        showToast('⚠️ Tank movement saved on your phone — the app is not responding. Tap Reconnect.', 'error');
+                        showToast('⚠️ Tank movement saved on your phone — the app is not responding. Tap Try again at the top.', 'error');
                     } else {
                         showToast('⚠️ Tank movement queued for sync', 'error');
                     }
@@ -7128,45 +7696,43 @@
             },
             
             // Monthly skip functions - for customers to be skipped in a particular month
-            async loadMonthlySkips() {
-                try {
-                    // Load all skips for the entire selected month (covers multiple runs in same month)
-                    const monthStart = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-01`;
-                    const nextMonth = selectedMonth === 11 ? 1 : selectedMonth + 2;
-                    const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
-                    const monthEnd = `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`;
-
-                    const { data, error } = await supabase
-                        .from('customer_monthly_skips')
-                        .select('*')
-                        .gte('skip_date', monthStart)
-                        .lt('skip_date', monthEnd);
-
-                    if (error) {
-                        console.log('Monthly skips table may not exist yet');
-                        this.monthlySkips = {};
-                        return;
-                    }
-
-                    this.monthlySkips = {};
-                    if (data) {
-                        data.forEach(skip => {
+            // If the skips cannot be loaded, the ones in memory stay (they used to be
+            // emptied, which put skipped venues back on the run as outstanding).
+            loadMonthlySkips() {
+                // Load all skips for the entire selected month (covers multiple runs in same month)
+                const monthStart = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-01`;
+                const nextMonth = selectedMonth === 11 ? 1 : selectedMonth + 2;
+                const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
+                const monthEnd = `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`;
+                return this._loadSet('monthlySkips',
+                    async () => {
+                        const { data, error } = await supabase
+                            .from('customer_monthly_skips')
+                            .select('*')
+                            .gte('skip_date', monthStart)
+                            .lt('skip_date', monthEnd);
+                        if (error) throw error;
+                        const skips = {};
+                        (data || []).forEach(skip => {
                             const key = `${skip.customer_id}-${skip.skip_date}`;
-                            this.monthlySkips[key] = {
+                            skips[key] = {
                                 reason: skip.reason || '',
                                 createdAt: skip.created_at,
                                 isRentalOnly: skip.is_rental_only === null ? null : (skip.is_rental_only || false)
                             };
                         });
-                    }
-
-                    console.log(`Loaded ${Object.keys(this.monthlySkips).length} skips for ${monthStart} – ${monthEnd}`);
-                } catch (e) {
-                    console.log('Error loading monthly skips:', e);
-                    this.monthlySkips = {};
-                }
+                        return { month: monthStart, skips };
+                    },
+                    d => {
+                        this.monthlySkips = d.skips || {};
+                        console.log(`Loaded ${Object.keys(this.monthlySkips).length} skips for ${monthStart} – ${monthEnd}`);
+                    },
+                    {
+                        copy: d => d,
+                        copyOk: d => !!d && d.month === monthStart,
+                        isEmpty: d => !Object.keys(d.skips).length
+                    });
             },
-
             async saveMonthlySkip(customerId, skipDate, reason = '') {
                 try {
                     // Derive year_month from skipDate for backward compat with DB column
@@ -7662,11 +8228,18 @@
 
         // Initialize
         async function initializeApp() {
+            // The connection strip is on screen from here on
+            document.body.classList.add('app-started');
+            updateOfflineUI();
             initUpdateCheck(); // fire-and-forget: watch for new deploys
             await db.load();
 
-            // Add some demo data if none exists (for testing)
-            if (db.customers.length === 0 && db.serviceDays.length === 0) {
+            // Add some demo data if none exists (for testing). Only when the
+            // database itself answered and said it is empty: lists that merely
+            // failed to load are empty too, and until v11.63 that case could
+            // write these demo rows into the live database.
+            const answeredEmpty = ['customers', 'serviceDays'].every(k => db.dataState[k] && db.dataState[k].status === 'fresh');
+            if (answeredEmpty && db.customers.length === 0 && db.serviceDays.length === 0) {
                 // Create demo service days
                 const demoServiceDays = [
                     { name: '12.2', employee: 'Drew', date: '2024-11-18' },
@@ -7748,7 +8321,9 @@
             loadCalendar();
             
             // Load worker calendar events to show calendar view on initial load
-            await loadWorkerCalendarEvents();
+            // (bounded: a call that never answers must not stop the watchdog below from starting)
+            await withTimeout(loadWorkerCalendarEvents(), LOAD_TIMEOUT_MS * 2, 'Calendar')
+                .catch(e => console.warn('Calendar did not load:', e && e.message));
             
             // Set up all realtime subscriptions
             setupCalendarStatusRealtime();
@@ -7917,54 +8492,10 @@
                     console.log('customers realtime change:', payload.eventType);
                     clearTimeout(_debounceCustomers);
                     _debounceCustomers = setTimeout(async () => {
-                        // Re-fetch all customers (paginated, same as initial load)
-                        let allCustomers = [];
-                        let page = 0;
-                        const pageSize = 1000;
-                        let hasMore = true;
-                        while (hasMore) {
-                            const { data: batch } = await supabase
-                                .from('customers')
-                                .select('*')
-                                .order('order', { ascending: true })
-                                .range(page * pageSize, (page + 1) * pageSize - 1);
-                            if (batch && batch.length > 0) {
-                                allCustomers = allCustomers.concat(batch);
-                                page++;
-                                hasMore = batch.length === pageSize;
-                            } else {
-                                hasMore = false;
-                            }
-                        }
-                        db.customers = allCustomers.map(c => ({
-                            id: c.id,
-                            name: c.name,
-                            runDay: c.run_day,
-                            createdAt: c.created_at || null,
-                            runDaySince: c.run_day_since || null, // set when the run day is changed (column may not exist yet)
-                            address: c.address,
-                            phone: c.phone,
-                            serviceType: c.service_type,
-                            carbsolve: c.carbsolve,
-                            waste: c.waste,
-                            code: c.code,
-                            notes: c.notes,
-                            specialInstructions: c.special_instructions,
-                            businessGroup: c.business_group,
-                            invoiceType: c.invoice_type,
-                            invoiceUnderId: c.invoice_under_id,
-                            predecessorId: c.predecessor_id,
-                            order: c.order,
-                            serviceMonths: c.service_months,
-                            tankCount: c.tank_count || 1,
-                            tankLabels: c.tank_labels || null,
-                            tankOwnership: c.tank_ownership || 'rental',
-                            emailManually: c.email_manually === true,
-                            noDeliveryFee: c.no_delivery_fee === true,
-                            doNotEmail: c.do_not_email === true,
-                            chemSeparateInvoice: c.chem_separate_invoice === true,
-                            monthlyRental: c.monthly_rental === true
-                        }));
+                        // Re-fetch all customers through the same loader as start-up. If the
+                        // fetch fails the list in memory stays: this handler used to ignore
+                        // the error and replace every customer with an empty list.
+                        await db.loadCustomers();
                         // Re-render all views that depend on customer data
                         renderRunDays();
                         renderAdminCalendar();
@@ -8245,11 +8776,16 @@
                 // Check if POD already exists for this customer on the work date.
                 // Exclude ad-hoc PODs (e.g. Repairs) so they don't surface on the
                 // regular runsheet service line for the same customer/date.
-                let existingPod = db.findPodOnDate(customer.id, workDate, true);
-                
-                if (existingPod) {
+                const check = db.podCheck(customer.id, workDate, true);
+
+                if (check.pod) {
                     // Show existing POD with edit option
-                    showExistingPod(existingPod);
+                    showExistingPod(check.pod);
+                } else if (check.light) {
+                    // Done, but only the tick is on this phone: fetch the POD itself
+                    openTickedPod(check.light, customer);
+                } else if (check.unknown && !confirmUncheckedPod(customer, workDate)) {
+                    return;
                 } else {
                     // Show blank form for new POD
                     showNewPodForm();
@@ -8257,6 +8793,53 @@
             }
         }
 
+        // The tick is on this phone but the POD is not (it came from the saved
+        // copy, or its date is outside the loaded period). Fetch it; if that
+        // cannot be done, say the job is done rather than offer a blank form.
+        async function openTickedPod(light, customer) {
+            let row = null;
+            let answered = false;
+            try {
+                const { data, error } = await withTimeout(
+                    supabase.from('pods').select('*').eq('id', light.id).maybeSingle(),
+                    CONNECTION_CHECK_MS, 'POD fetch');
+                if (error) throw error;
+                row = data;
+                answered = true;
+            } catch (e) {
+                console.warn('Could not fetch POD ' + light.id + ':', e && e.message);
+            }
+            if (row) {
+                const pod = podFromRow(row);
+                if (!db.pods.some(p => p.id === pod.id)) db.pods.push(pod);
+                if (currentCustomer === customer) showExistingPod(pod);
+            } else if (answered && db.ticksInfo().status === 'fresh') {
+                // The database says it is gone (deleted from another phone)
+                db._syncRoundPod(light, true);
+                showToast('That POD has been deleted. Tap the venue again to create a new one.', 'warning');
+                if (document.getElementById('customerListView').classList.contains('active')) renderCustomerList();
+            } else {
+                showToast(`✓ ${customer.name} is already done (${formatTimestamp(light.timestamp)}). The POD can be opened when the connection is back.`, 'warning');
+            }
+        }
+
+        // Warn, then allow. When ticks are not live the app cannot rule out that
+        // this venue was already done from another phone. A worker with no signal
+        // must still be able to work, and the database refuses a second POD for
+        // the same venue and day when the job is sent. Asked once per run per day
+        // while ticks are showing from a copy; every time when there are none.
+        const _uncheckedAcknowledged = new Set();
+        function confirmUncheckedPod(customer, date) {
+            const ticks = db.ticksInfo();
+            const key = (currentRunDay || '') + '|' + date;
+            if (ticks.status === 'copy' && _uncheckedAcknowledged.has(key)) return true;
+            const shown = ticks.status === 'copy'
+                ? `The ticks on this phone are as at ${formatAsAt(ticks.at)}.`
+                : 'Ticks could not be loaded, so jobs already done are showing as not done.';
+            const ok = confirm(`The app cannot check whether ${customer.name} has already been done.\n\n${shown}\n\nOnly continue if you know this job has NOT been done.`);
+            if (ok) _uncheckedAcknowledged.add(key);
+            return ok;
+        }
         function showNewPodForm() {
             // Clear any edit state — otherwise this new POD would save over the
             // POD last opened for editing, since podId falls back to it.
@@ -12420,10 +13003,16 @@
                 const nowUTC = new Date();
                 const podDate = currentServiceDate || formatDateLocal(new Date());
                 
-                const existingPod = db.findPodOnDate(customerId, podDate);
-                
-                if (existingPod) {
+                const check = db.podCheck(customerId, podDate);
+
+                if (check.pod || check.light) {
                     showToast('POD already exists', 'warning');
+                    return;
+                }
+                // Ticks are not live: the app cannot tell whether this is already done
+                if (check.unknown && !confirmUncheckedPod(customer, podDate)) {
+                    const checkbox = document.querySelector(`input.done-checkbox[data-customer-id="${customerId}"]`);
+                    if (checkbox) checkbox.checked = false;
                     return;
                 }
                 
@@ -12493,10 +13082,52 @@
                         renderCustomerList();
                         renderRunDays();
                     }
+                } else if (db.podCheck(customerId, podDate).light) {
+                    // Done, but only the tick is on this phone: it cannot be undone from here
+                    showToast('This job can be unticked when the connection is back.', 'warning');
+                    const checkbox = document.querySelector(`input.done-checkbox[data-customer-id="${customerId}"]`);
+                    if (checkbox) checkbox.checked = true;
                 }
             }
         }
         
+        // The plain-words notice shown above run tiles and on runsheets whenever
+        // what is on screen did not just come from the database. A display that
+        // is behind must say so: it must never look like work has gone missing.
+        function dataNoticeHtml() {
+            const parts = [];
+            const lists = db.dataState.customers;
+            if (lists && lists.status === 'none') {
+                parts.push('<strong>Run lists could not be loaded</strong>There is no connection and no saved copy on this phone yet.');
+            } else if (lists && lists.status === 'copy') {
+                parts.push(`<strong>Run lists are the copy from ${formatAsAt(lists.at)}</strong>Venues added or moved since then are not shown yet.`);
+            }
+            const ticks = db.ticksInfo();
+            if (ticks.status === 'none') {
+                parts.push('<strong>Ticks could not be loaded</strong>Jobs already done may show as not done. This is a display problem only: saved jobs are not lost.');
+            } else if (ticks.status === 'copy') {
+                parts.push(`<strong>Ticks are as at ${formatAsAt(ticks.at)}</strong>Jobs done on another phone since then are not shown yet.`);
+            }
+            if (!parts.length) return '';
+            return parts.join('<div style="height: 6px;"></div>')
+                + '<div style="margin-top: 6px;">The app keeps trying by itself, or tap <b>Try again</b> at the top.</div>';
+        }
+
+        function renderHomeDataNotice(selector) {
+            let notice = document.getElementById('homeDataNotice');
+            const html = dataNoticeHtml();
+            if (!html) {
+                if (notice) notice.remove();
+                return;
+            }
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'homeDataNotice';
+                notice.className = 'data-notice';
+            }
+            notice.innerHTML = html;
+            if (notice.nextSibling !== selector) selector.parentElement.insertBefore(notice, selector);
+        }
         async function renderRunDays() {
             const selector = document.getElementById('runDaySelector');
             const today = formatDateLocal(new Date());
@@ -12518,6 +13149,9 @@
                 monthProgressHeading.innerHTML = `<span style="font-weight: 600; color: #1e40af;">📊 ${MONTH_NAMES[countMonth]} ${countYear} Progress</span>`;
             }
             
+            // Say so when the lists or the ticks are not live
+            renderHomeDataNotice(selector);
+
             // Clean up any existing other-workers-section
             const existingOther = document.querySelector('.other-workers-section');
             if (existingOther) existingOther.remove();
@@ -12527,7 +13161,9 @@
             
             if (db.serviceDays.length === 0) {
                 selector.innerHTML = '';
-                noServiceDaysMsg.style.display = 'block';
+                // "None configured" only when the database said so, not when the list failed to load
+                const sdState = db.dataState.serviceDays;
+                noServiceDaysMsg.style.display = sdState && sdState.status !== 'fresh' ? 'none' : 'block';
                 workerDayCount.style.display = 'none';
                 return;
             }
@@ -12624,8 +13260,11 @@
             // Venues with a POD for this run in the current round (same rule as the runsheet)
             const completedCount = activeCustomers.filter(customer => period.podFor(customer.id)).length;
             
-            const completionPercent = count > 0 ? Math.round((completedCount / count) * 100) : 0;
-            const isFullyCompleted = count > 0 && completedCount === count;
+            // With no ticks loaded a count of "0 done" would be a guess: do not show one
+            const ticks = db.ticksInfo();
+            const ticksMissing = ticks.status === 'none';
+            const completionPercent = !ticksMissing && count > 0 ? Math.round((completedCount / count) * 100) : 0;
+            const isFullyCompleted = !ticksMissing && count > 0 && completedCount === count;
             
             const card = document.createElement('div');
             card.className = `run-day-card ${isFullyCompleted ? 'completed' : ''}`;
@@ -12671,6 +13310,12 @@
                 statusText += ` <span style="font-size: 11px; color: #9ca3af;">(${excludedLabel})</span>`;
             }
             
+            if (ticksMissing) {
+                statusText = `<span style="color: #b45309; font-weight: 700;">Ticks not loaded</span> <span style="font-size: 11px; color: #9ca3af;">(${count} venue${count === 1 ? '' : 's'})</span>`;
+            } else if (ticks.status === 'copy') {
+                statusText += `<span style="display: block; font-size: 11px; font-weight: 600; color: #b45309;">as at ${formatAsAt(ticks.at)}</span>`;
+            }
+
             card.innerHTML = `
                 <h3>${serviceDay.name}</h3>
                 ${employeeLine}
@@ -12985,12 +13630,24 @@
             renderRunsheetSummary(customers, isHistorical);
 
             list.innerHTML = '';
+
+            // Say so when the run list or the ticks are not live
+            if (!isHistorical) {
+                const noticeHtml = dataNoticeHtml();
+                if (noticeHtml) {
+                    const notice = document.createElement('li');
+                    notice.className = 'data-notice';
+                    notice.innerHTML = noticeHtml;
+                    list.appendChild(notice);
+                }
+            }
             
             // For historical months, show notice
             if (isHistorical) {
                 const notice = document.createElement('li');
                 notice.className = 'historical-notice';
-                notice.innerHTML = '<strong>📋 Historical View</strong>' + (db._historyLoading ? 'Loading PODs from ' : 'Viewing completed PODs from ') + MONTH_NAMES[selectedMonth] + ' ' + selectedYear + (db._historyLoading ? '…' : '');
+                notice.innerHTML = '<strong>📋 Historical View</strong>' + (db._historyLoading ? 'Loading PODs from ' : 'Viewing completed PODs from ') + MONTH_NAMES[selectedMonth] + ' ' + selectedYear + (db._historyLoading ? '…' : '')
+                    + (db._historyFailed && !db._historyLoading ? '<br><b>These PODs could not be loaded (no connection). Venues may show as Not Serviced when they were serviced.</b>' : '');
                 list.appendChild(notice);
             }
             // A run brought forward: say which month's round this is, since the
